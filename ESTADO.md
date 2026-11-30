@@ -83,6 +83,17 @@ Pedido del usuario: una página profesional y vendible, en 3D e interactiva, con
 | Documentos | `build_docs.py` | `informe.pdf: 5 páginas`, `presentacion.pptx: 14 diapositivas` (con una diapositiva de la web) |
 | Demo en el puerto 8000 | `docker compose up -d --build --wait` | Imagen nueva y volumen conservado (12 equipos y 13 eventos) |
 
+## Hito 7. Identidad propia: «El campus del préstamo» (30/11/2026, 16:00–16:25)
+
+El usuario aclaró que de ACM Systems quería el tipo de página 3D, no la misma maqueta. La versión calcada quedó en la etiqueta `version-estilo-acm`. Esta versión conserva las interacciones 3D (escena viva, recorrido por scroll, selector, reproducción, clic en estaciones, laboratorio) con identidad propia: la paleta del informe, Instrument Serif/Sans y una escena nueva, `js/escena-campus.js`, en la que los casilleros de la biblioteca son los equipos reales.
+
+| Comprobación | Comando | Resultado observado |
+|---|---|---|
+| **Aceptación desde un clon limpio** | `git clone … clon4` + `python tests/acceptance.py --keep` | **47/47 OK**, commit ec443b3, árbol LIMPIO. `tests/resultados/aceptacion_20261130162109.md` |
+| **Recorrido web** contra esa misma pila | `node tests/web/recorrido.cjs` (BASE=http://localhost:8099) | **22/22 OK**: escena del campus a 1440, 1024 y 390 px; sin desborde; sin errores de consola ni CSP; movimiento reducido; flujo completo por la interfaz; concurrencia 1/4. `tests/resultados/web_20261130212146.md` y `docs/web/capturas/` |
+| Documentos | `build_docs.py` | 5 páginas; 14 diapositivas con las capturas nuevas |
+| Demo en el puerto 8000 | `docker compose up -d --build --wait` | Imagen nueva y volumen conservado |
+
 ## Matriz requisito → archivo → prueba → estado
 
 | Requisito (guía / prompt) | Archivo | Prueba | Estado |
@@ -101,9 +112,9 @@ Pedido del usuario: una página profesional y vendible, en 3D e interactiva, con
 | API REST con CRUD que consume la lógica de la BD | app/src/main.py | acceptance §5–§7 | Cumplido |
 | Códigos coherentes (404, 409, 422) | app/src/main.py `SQLSTATE_HTTP` | acceptance §5–§7 | Cumplido |
 | Persistencia tras recrear contenedores | volumen pgdata | acceptance §9 | Cumplido |
-| Repetición desde un clon limpio de la rama | tests/resultados/aceptacion_20261130155536.md | 47/47, árbol limpio | Cumplido |
+| Repetición desde un clon limpio de la rama | tests/resultados/aceptacion_20261130162109.md | 47/47, árbol limpio | Cumplido |
 | Mínimo privilegio y auditoría protegida | sql/07_roles.sh | acceptance §7b | Cumplido |
-| Web vendible en 3D (estilo ACM Systems) servida por app, sin CDN | app/web/, docs/WEB.md | acceptance §2b + tests/web/recorrido.cjs (22/22) | Cumplido |
+| Web vendible en 3D (interacciones tipo ACM, identidad propia) servida por app, sin CDN | app/web/, docs/WEB.md | acceptance §2b + tests/web/recorrido.cjs (22/22) | Cumplido |
 | README con clon, rama, requisitos, credenciales, arranque, API, pruebas y apagado | README.md | revisión | Cumplido |
 | Informe ≤ 5 páginas | docs/informe.pdf | conteo de páginas 5 + revisión visual | Cumplido |
 | Presentación | docs/presentacion.pptx | abierta en PowerPoint, 13 diapositivas | Cumplido |
