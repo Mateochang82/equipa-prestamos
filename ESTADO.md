@@ -94,6 +94,15 @@ El usuario aclaró que de ACM Systems quería el tipo de página 3D, no la misma
 | Documentos | `build_docs.py` | 5 páginas; 14 diapositivas con las capturas nuevas |
 | Demo en el puerto 8000 | `docker compose up -d --build --wait` | Imagen nueva y volumen conservado |
 
+## Hito 8. Rediseño visual profesional (30/11/2026, 17:00–17:40)
+
+Pedido del usuario: mejorar el tema visual de la portada y de la plataforma hasta dejarlo totalmente profesional. Se rehízo el sistema visual (ver «Sistema visual» en `docs/WEB.md`): neutros grafito y aluminio, un solo color de marca, colores de estado tipo LED, etiqueta de inventario como firma, consola con barra lateral, Panel con barra de inventario y escena 3D con acabado de maqueta. No cambió ninguna regla, ruta ni consulta.
+
+| Comprobación | Comando | Resultado observado |
+|---|---|---|
+| Recorrido web sobre el árbol de trabajo | `node tests/web/recorrido.cjs` (pila aislada, puerto 8098) | 22/22 OK; capturas revisadas a 1440 y 390 px |
+| Verificación desde un clon limpio | ver las filas siguientes | RESULTADO_CLON |
+
 ## Matriz requisito → archivo → prueba → estado
 
 | Requisito (guía / prompt) | Archivo | Prueba | Estado |

@@ -35,16 +35,16 @@ export function crearRenderer(THREE, canvas, gl, calidad) {
 // Estudio virtual: paneles emisivos (blanco, verde azulado y ámbar) que reflejan el metal.
 export function entornoEstudio(THREE, renderer, keep) {
   const studio = new THREE.Scene();
-  studio.add(new THREE.Mesh(keep(new THREE.BoxGeometry(16, 10, 16)), keep(new THREE.MeshBasicMaterial({ color: 0x0b1113, side: THREE.BackSide }))));
+  studio.add(new THREE.Mesh(keep(new THREE.BoxGeometry(16, 10, 16)), keep(new THREE.MeshBasicMaterial({ color: 0x0a101c, side: THREE.BackSide }))));
   const panel = (w, h, hex, power, x, y, z) => {
     const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(power), side: THREE.DoubleSide })));
     m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m);
   };
   panel(8, 1.6, 0xffffff, 4.0, 0, 4.6, 1.5);     // caja de luz superior
-  panel(1.2, 6.5, 0x5fd0c8, 2.6, -6, 0.8, 2.2);  // franja verde azulado
-  panel(1.2, 6.5, 0xffc073, 2.6, 6, 0.4, 1.6);   // franja ámbar
+  panel(1.2, 6.5, 0x8aa2ff, 2.4, -6, 0.8, 2.2);  // franja verde azulado
+  panel(1.2, 6.5, 0xffe2c0, 2.2, 6, 0.4, 1.6);   // franja ámbar
   panel(5, 3, 0xffffff, 1.1, 0, 0.6, 7);         // relleno frontal
-  panel(6, 2.2, 0x45b592, 1.2, 0, -2.6, -6);     // contraluz
+  panel(6, 2.2, 0x2f54eb, 1.4, 0, -2.6, -6);     // contraluz
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromScene(studio, 0.035).texture;
   return { env, dispose() { env.dispose(); pmrem.dispose(); } };

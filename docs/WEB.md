@@ -14,10 +14,28 @@ Se pidió una página profesional y vendible, **en 3D y con mucha interacción, 
 
 | Parte | Diseño | Archivo |
 |---|---|---|
-| Identidad | La paleta del informe y las diapositivas: azul noche `#0b1424`/`#1b2a41`, verde azulado `#14a3a1`/`#5fd0c8` y ámbar `#f0a046`/`#ffc073`, sobre papel cálido `#f5f3ee`. Titulares en **Instrument Serif** (con cursiva verde azulada) y texto en **Instrument Sans**, las dos con licencia OFL y servidas localmente. Botones píldora ámbar | `css/app.css`, `fonts/` |
-| Escena 3D **«El campus del préstamo»** | Una isla flotante con sendero, árboles, fuente, faroles y luciérnagas. Seis lugares: la **biblioteca**, cuya pared de casilleros representa los **equipos reales de la base**, cada uno con el color de su estado (los atrasados laten); el **kiosco** de solicitud; el **mostrador** con candado (`FOR UPDATE`); la **zona de estudio**, con el portátil que muestra las cifras en vivo y la torre del reloj del plazo; el **buzón** de devolución; y la **torre de la base de datos**, con los registros de la bitácora. Un **estudiante** recorre el sendero con el portátil, que cambia de color: disponible, prestado, con atraso y devuelto. Los carteles flotantes nombran cada lugar | `js/escena-campus.js` |
+| Identidad | Mundo del mostrador de préstamos: estuches grafito (`#0a101c`), aluminio (`#f4f6f9`) y hoja blanca. Un solo color de marca, azul campus `#2f54eb`. El resto del color es **estado**, como los LED de un carro de carga: verde disponible, ámbar prestado, rojo con atraso y gris fuera de servicio. Tipografía **Instrument Sans** (OFL, local), con la jerarquía resuelta por peso y color. Detalle en «Sistema visual» | `css/app.css`, `fonts/` |
+| Escena 3D **«El campus del préstamo»** | Una isla flotante con acabado de maqueta de arquitectura (volúmenes claros, casi sin color) donde el color solo aparece como estado. Tiene sendero con una línea de luz azul, árboles, fuente y faroles. Seis lugares: la **biblioteca**, cuya pared de casilleros representa los **equipos reales de la base**, cada uno con el color de su estado (los atrasados laten); el **kiosco** de solicitud; el **mostrador** con candado (`FOR UPDATE`); la **zona de estudio**, con el portátil que muestra las cifras en vivo y la torre del reloj del plazo; el **buzón** de devolución; y la **torre de la base de datos**, con los registros de la bitácora. Un **estudiante** recorre el sendero con el portátil, que cambia de color: disponible, prestado, con atraso y devuelto. Los carteles flotantes nombran cada lugar | `js/escena-campus.js` |
 | Secciones | «Lo que la base sabe, ahora mismo», con pestañas horizontales sobre una ventana en vivo; el laboratorio invertido (sección oscura con tarjeta clara); y las cifras del proyecto con preguntas frecuentes | `index.html`, `js/portada.js` |
-| Consola | Barra azul noche con pestañas subrayadas en ámbar, titulares serif, tira de estaciones isométricas con la paleta propia, «Qué necesita atención» y «Qué se recomienda» | `js/views/panel.js` |
+| Consola | Barra lateral clara sobre el mismo fondo que el contenido (Operación y Seguimiento), buscador con Ctrl + K y estado de la base al pie. El Panel abre con la **barra de inventario** (cada segmento es un estado, proporcional a sus equipos), sigue con «Qué necesita atención» y la acción recomendada | `index.html`, `js/views/panel.js` |
+
+## Sistema visual
+
+Rediseño del 30/11/2026, hecho con las guías `interface-design` y `frontend-design`. El usuario pidió un acabado totalmente profesional en la portada y en la plataforma.
+
+| Decisión | Valor | Por qué |
+|---|---|---|
+| Color | Neutros grafito y aluminio; una marca (`--azul`); estado en verde, ámbar, rojo y gris | El color comunica estado y acción. Con la marca en verde azulado, «disponible» se confundía con la marca |
+| Firma | La **etiqueta de inventario** (`.tag`): cinta blanca, código monoespaciado y LED de estado | Es el objeto más propio del dominio. Aparece en tarjetas, tablas, la ficha del equipo, el panel y la portada |
+| Tipografía | Instrument Sans; escala 12/13/14/15/18/24/44; titulares con interletra negativa | Una sola familia; la jerarquía sale del peso y del color |
+| Profundidad | Anillo de 1 px + sombra corta (`--elev-1…3`); sin bordes de color | Estructura que no compite con los datos |
+| Radios y espacio | 7 px en controles, 10 px en tarjetas, 14 px en capas; múltiplos de 4 | Sistema único, sin píldoras ni radios mezclados |
+| Navegación | Barra lateral clara con el mismo fondo que el contenido | La navegación acompaña; no parte la pantalla en dos mundos |
+| Panel | Barra de inventario segmentada en lugar de la rejilla de tarjetas de indicadores | Muestra la proporción real de cada estado en una sola lectura |
+| Escena 3D | Maqueta clara sobre fondo grafito; el color solo en casilleros, portátil y reloj | El visitante lee el estado antes que la decoración |
+| Movimiento | 120–300 ms con salida suave; se anima `transform` y `opacity`; respeta movimiento reducido | Se siente rápido y no estorba |
+
+El informe y la presentación usan la misma paleta (`docs/build_docs.py`).
 
 ## Oficina de *your IdeA*
 

@@ -58,7 +58,7 @@ async function mostrarConsola(vista, params) {
   cambiar(() => {
     zonaInicio.hidden = true; zonaConsola.hidden = false;
     $('[data-title]').textContent = def.titulo;
-    $('[data-crumb]').textContent = `Consola · ${def.crumb}`;
+    $('[data-crumb]').textContent = def.crumb;
     $$('[data-nav]').forEach((a) => (a.dataset.nav === vista ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     const fresco = viewEl.cloneNode(false);   // contenedor nuevo: sin escuchas de la vista anterior
     fresco.classList.remove('view-enter');
@@ -96,14 +96,15 @@ function pintarVivo() {
     set('nota', 'Sin conexión con la base de datos. Revisa que los contenedores estén arriba.');
   } else if (store.cargadoEn) {
     set('disponibles', k.disponibles); set('activos', k.activos); set('vencidos', k.vencidos);
-    set('nota', `Datos en vivo desde PostgreSQL · actualizado a las ${hora(store.cargadoEn)}`);
+    set('nota', `En vivo desde PostgreSQL, ${hora(store.cargadoEn)}`);
   }
+  $$('[data-live="nota"]').forEach((n) => n.classList.toggle('is-down', Boolean(store.error && !store.cargadoEn)));
   // Estado del servicio en la barra lateral
   const st = $('[data-status]');
   const ok = Boolean(store.salud && store.salud.status === 'ok' && !store.error);
   st.classList.toggle('is-down', !ok);
   $('[data-status-text]').textContent = ok ? 'Base de datos en línea' : 'Sin conexión con la API';
-  $('[data-status-detail]').textContent = ok ? `${store.salud.version} · ${store.salud.tablas} tablas · ${store.salud.vistas} vistas` : 'docker compose up -d --wait';
+  $('[data-status-detail]').textContent = ok ? `${store.salud.version}, ${store.salud.tablas} tablas y ${store.salud.vistas} vistas` : 'docker compose up -d --wait';
   const badge = $('[data-count="vencidos"]');
   badge.hidden = !k.vencidos; badge.textContent = k.vencidos;
 }

@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Equipa · Préstamos de equipos para campus</title>
   <meta name="description" content="Equipa controla el inventario y los préstamos de equipos de una universidad: disponibilidad en vivo, ningún préstamo doble y auditoría automática en PostgreSQL.">
-  <meta name="theme-color" content="#0b1424">
+  <meta name="theme-color" content="#0a101c">
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/instrument-sans-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/app.css">
   <link rel="modulepreload" href="/vendor/three-0.180.0/three.module.min.js">
@@ -23,7 +22,7 @@
     <header class="eq-header">
       <div class="eq-wrap eq-nav">
         <a class="eq-brand" href="#/" aria-label="Equipa, inicio">
-          <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#14a3a1"/><rect x="9" y="10" width="17" height="4.4" rx="2.2" fill="#fff"/><rect x="9" y="17.8" width="12" height="4.4" rx="2.2" fill="#fff" opacity=".85"/><rect x="9" y="25.6" width="17" height="4.4" rx="2.2" fill="#fff"/><circle cx="30.5" cy="20" r="3.4" fill="#ffc073"/></svg>
+          <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#2f54eb"/><rect x="9" y="10.5" width="17" height="4" rx="2" fill="#fff"/><rect x="9" y="18" width="11" height="4" rx="2" fill="#fff"/><rect x="9" y="25.5" width="17" height="4" rx="2" fill="#fff"/><circle cx="29.5" cy="20" r="3" fill="#3ddc97"/></svg>
           <span>Equipa</span>
         </a>
         <nav class="eq-links" aria-label="Secciones" data-pres-nav>
@@ -43,8 +42,8 @@
         <section class="eq-hero" aria-labelledby="hero-title">
           <div class="eq-wrap eq-hero-grid">
             <div class="eq-hero-copy">
-              <p class="eq-descriptor">Préstamos de equipos para campus</p>
-              <h1 id="hero-title">Cada equipo, <em>en las manos correctas.</em></h1>
+              <p class="eq-descriptor" data-live="nota">Conectando con la base de datos…</p>
+              <h1 id="hero-title">Cada equipo, en las manos correctas.</h1>
               <p class="eq-lead">Equipa sigue cada portátil, cámara o kit desde el estante hasta su devolución. La base de datos calcula la disponibilidad, bloquea el equipo al prestarlo y lleva su propia bitácora, así que las reglas se cumplen aunque el cambio no venga de la web.</p>
               <div class="eq-actions">
                 <a class="eq-button" href="#/panel">Abrir la consola</a>
@@ -55,7 +54,6 @@
                 <div><dt>Prestados</dt><dd data-live="activos">—</dd></div>
                 <div><dt>Con atraso</dt><dd data-live="vencidos" class="is-coral">—</dd></div>
               </dl>
-              <p class="eq-note" data-live="nota">Conectando con la base de datos…</p>
             </div>
           </div>
           <img class="eq-poster" src="/img/maqueta.svg" alt="" width="1140" height="760">
@@ -66,7 +64,7 @@
           <div class="eq-journey-pin">
             <div class="eq-wrap eq-journey-grid">
               <div class="eq-journey-head">
-                <h2 id="t-recorrido">Un paseo por el <em>campus del préstamo.</em></h2>
+                <h2 id="t-recorrido">Un préstamo, de principio a fin.</h2>
                 <p>Cada lugar del campus es una regla de la base de datos. Elige uno y sigue al estudiante con su portátil.</p>
               </div>
               <div class="eq-flow-stage">
@@ -148,7 +146,7 @@
       <section class="eq-section eq-platform" id="consola" aria-labelledby="t-consola">
         <div class="eq-wrap">
           <div class="eq-section-head">
-            <h2 id="t-consola">Lo que la base sabe, <em>ahora mismo.</em></h2>
+            <h2 id="t-consola">Lo que la base sabe ahora mismo.</h2>
             <p>Todo lo que muestra la consola sale de las vistas y funciones de PostgreSQL. Estas tres ventanas leen la base en vivo. Para prestar o devolver, abre la consola.</p>
           </div>
           <div class="eq-product">
@@ -158,11 +156,11 @@
               <button type="button" data-preview="bitacora" aria-pressed="false"><svg class="icon"><use href="/img/iconos.svg#i-history"/></svg><span><strong>Bitácora</strong><small>Aperturas y devoluciones registradas por los triggers, con el rol que las hizo.</small></span></button>
             </div>
             <div class="eq-workbench">
-              <div class="eq-windowbar"><span class="eq-window-dots" aria-hidden="true"><i></i><i></i><i></i></span>Equipa · consola<span class="eq-sample" data-live="ventana">Datos en vivo · solo lectura</span></div>
+              <div class="eq-windowbar"><span class="eq-window-dots" aria-hidden="true"><i></i><i></i><i></i></span>Consola de Equipa<span class="eq-sample" data-live="ventana">En vivo</span></div>
               <div class="eq-preview-panel" id="preview-almacen" data-preview-panel></div>
               <div class="eq-preview-panel" id="preview-prestamos" data-preview-panel hidden></div>
               <div class="eq-preview-panel" id="preview-bitacora" data-preview-panel hidden></div>
-              <div class="eq-workbench-footer"><span>PostgreSQL 16 · FastAPI</span><a href="#/panel">Abrir en la consola →</a></div>
+              <div class="eq-workbench-footer"><span>Solo lectura. Para prestar o devolver, usa la consola.</span><a href="#/panel">Abrir en la consola</a></div>
             </div>
           </div>
         </div>
@@ -171,7 +169,7 @@
       <section class="eq-section eq-simulator-section" id="pruebalo" aria-labelledby="t-lab">
         <div class="eq-wrap eq-simulator-layout">
           <div class="eq-simulator-copy">
-            <h2 id="t-lab">¿Y si diez personas piden <em>el mismo equipo?</em></h2>
+            <h2 id="t-lab">¿Y si diez personas piden el mismo equipo?</h2>
             <p>Elige cuántas solicitudes enviar y lánzalas a la vez. Solo una se lleva el equipo; las demás reciben un 409 con el motivo. Así responde la base de datos gracias al bloqueo de fila y al índice único parcial.</p>
             <details class="eq-formula"><summary>Cómo lo garantiza la base</summary><p><code>sp_prestar_equipo</code> lee el equipo con <code>SELECT … FOR UPDATE</code>. La segunda transacción espera a que termine la primera, encuentra el préstamo abierto y recibe el error PR409. Si alguien insertara el préstamo directamente en la tabla, el índice <code>ux_prestamo_equipo_abierto (id_equipo) WHERE fecha_devolucion IS NULL</code> lo impediría.</p></details>
           </div>
@@ -193,7 +191,7 @@
             </div>
             <div class="eq-lab-actions">
               <button class="eq-button" type="button" data-lab-run>Lanzar a la vez</button>
-              <a class="eq-text-link" href="#/sistema">Probarlo contra la base real →</a>
+              <a class="eq-text-link" href="#/sistema">Probarlo contra la base real</a>
             </div>
             <p class="eq-lab-note">Es un ejemplo que corre en el navegador y no crea préstamos. La prueba real está en Consola → Sistema.</p>
           </div>
@@ -203,7 +201,7 @@
       <section class="eq-section eq-project" id="proyecto" aria-labelledby="t-proyecto">
         <div class="eq-wrap">
           <div class="eq-section-head">
-            <h2 id="t-proyecto">Probado <em>antes</em> de mostrarlo.</h2>
+            <h2 id="t-proyecto">Probado antes de mostrarlo.</h2>
             <p>Cifras de la prueba de aceptación automática, ejecutada desde un clon limpio en un proyecto Docker aislado con volumen nuevo.</p>
           </div>
           <div class="eq-facts">
@@ -240,39 +238,43 @@
 
     <footer class="eq-footer">
       <div class="eq-wrap eq-footer-inner">
-        <span><b>Equipa</b> · Proyecto final de Bases de Datos (curso 2424), Universidad del Norte, 2026.</span>
-        <span>PostgreSQL 16 · FastAPI · Docker Compose · Three.js · sin servicios externos</span>
+        <span><b>Equipa</b>. Proyecto final de Bases de Datos (curso 2424), Universidad del Norte, 2026.</span>
+        <span>PostgreSQL 16, FastAPI, Docker Compose y Three.js. Sin servicios externos.</span>
       </div>
     </footer>
   </div>
 
   <!-- ============================================================ CONSOLA -->
   <div class="app" data-zone="consola" hidden>
-    <header class="appbar">
-      <a class="app-brand" href="#/" aria-label="Equipa, volver a la portada">
-        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#14a3a1"/><rect x="9" y="10" width="17" height="4.4" rx="2.2" fill="#fff"/><rect x="9" y="17.8" width="12" height="4.4" rx="2.2" fill="#fff" opacity=".85"/><rect x="9" y="25.6" width="17" height="4.4" rx="2.2" fill="#fff"/><circle cx="30.5" cy="20" r="3.4" fill="#ffc073"/></svg>
-        <span>Equipa<small data-status><i></i><span data-status-text>Comprobando…</span></small></span>
+    <aside class="side" aria-label="Consola">
+      <a class="side-brand" href="#/" aria-label="Equipa, volver a la portada">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#2f54eb"/><rect x="9" y="10.5" width="17" height="4" rx="2" fill="#fff"/><rect x="9" y="18" width="11" height="4" rx="2" fill="#fff"/><rect x="9" y="25.5" width="17" height="4" rx="2" fill="#fff"/><circle cx="29.5" cy="20" r="3" fill="#3ddc97"/></svg>
+        <span>Equipa</span>
       </a>
-      <nav class="app-tabs" aria-label="Consola" data-sidebar>
-        <a href="#/panel" data-nav="panel">Panel</a>
-        <a href="#/almacen" data-nav="almacen">Almacén 3D</a>
-        <a href="#/inventario" data-nav="inventario">Inventario</a>
-        <a href="#/prestamos" data-nav="prestamos">Préstamos <span class="count" data-count="vencidos" hidden></span></a>
-        <a href="#/historial" data-nav="historial">Historial</a>
-        <a href="#/sistema" data-nav="sistema">Sistema</a>
+      <a class="btn btn-primary side-new" href="#/prestamos"><svg class="icon" aria-hidden="true"><use href="/img/iconos.svg#i-plus"/></svg><span>Nuevo préstamo</span></a>
+      <button class="app-search" type="button" data-palette-open aria-label="Buscar equipos y acciones (Ctrl+K)"><svg class="icon" aria-hidden="true"><use href="/img/iconos.svg#i-search"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></button>
+      <nav class="side-nav" aria-label="Secciones de la consola">
+        <span class="side-group">Operación</span>
+        <a class="side-link" href="#/panel" data-nav="panel"><svg class="icon" aria-hidden="true"><use href="/img/iconos.svg#i-gauge"/></svg>Panel</a>
+        <a class="side-link" href="#/almacen" data-nav="almacen"><svg class="icon" aria-hidden="true"><use href="/img/iconos.svg#i-cube"/></svg>Almacén 3D</a>
+        <a class="side-link" href="#/inventario" data-nav="inventario"><svg class="icon" aria-hidden="true"><use href="/img/iconos.svg#i-box"/></svg>Inventario</a>
+        <a class="side-link" href="#/prestamos" data-nav="prestamos"><svg class="icon" aria-hidden="true"><use href="/img/iconos.svg#i-swap"/></svg>Préstamos <span class="count" data-count="vencidos" hidden></span></a>
+        <span class="side-group">Seguimiento</span>
+        <a class="side-link" href="#/historial" data-nav="historial"><svg class="icon" aria-hidden="true"><use href="/img/iconos.svg#i-history"/></svg>Historial</a>
+        <a class="side-link" href="#/sistema" data-nav="sistema"><svg class="icon" aria-hidden="true"><use href="/img/iconos.svg#i-server"/></svg>Sistema</a>
       </nav>
-      <div class="app-actions">
-        <button class="app-search" type="button" data-palette-open aria-label="Buscar equipos y acciones (Ctrl+K)"><svg class="icon"><use href="/img/iconos.svg#i-search"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></button>
-        <button class="app-icon" type="button" data-refresh aria-label="Actualizar datos"><svg class="icon"><use href="/img/iconos.svg#i-refresh"/></svg></button>
-        <a class="eq-button eq-button-small app-cta" href="#/prestamos">Nuevo préstamo</a>
+      <div class="side-foot">
+        <span class="side-status" data-status><i></i><span data-status-text>Comprobando…</span></span>
+        <span data-status-detail></span>
+        <a href="#/">Volver a la portada</a>
       </div>
-    </header>
-    <div class="app-page">
-      <div class="app-pagehead">
-        <span class="crumb" data-crumb>Consola</span>
-        <h1 data-title tabindex="-1">Panel</h1>
-        <span class="app-status-detail" data-status-detail></span>
-      </div>
+    </aside>
+    <div class="app-main">
+      <header class="app-top">
+        <div><span class="crumb" data-crumb>Operación</span><h1 data-title tabindex="-1">Panel</h1></div>
+        <span class="spacer"></span>
+        <button class="btn btn-icon" type="button" data-refresh aria-label="Actualizar datos"><svg class="icon" aria-hidden="true"><use href="/img/iconos.svg#i-refresh"/></svg></button>
+      </header>
       <main id="contenido" class="view" data-view tabindex="-1"></main>
     </div>
   </div>

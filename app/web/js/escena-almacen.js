@@ -23,14 +23,14 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
   const calidad = nivelCalidad(gl);
   const renderer = crearRenderer(THREE, canvas, gl, calidad);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x0b1424, 14, 30);   // se ajusta a la distancia de la cámara en cada cuadro
+  scene.fog = new THREE.Fog(0x0a101c, 14, 30);   // se ajusta a la distancia de la cámara en cada cuadro
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
   const desechables = [];
   const keep = (x) => { desechables.push(x); return x; };
   const estudio = entornoEstudio(THREE, renderer, keep);
   scene.environment = estudio.env;
   const sol = new THREE.DirectionalLight(0xffffff, 1.4); sol.position.set(-4, 8, 6); scene.add(sol);
-  const contra = new THREE.DirectionalLight(0x7fe0d8, 0.9); contra.position.set(5, 3, -6); scene.add(contra);
+  const contra = new THREE.DirectionalLight(0x8aa2ff, 0.9); contra.position.set(5, 3, -6); scene.add(contra);
   scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a1322, 0.5));
 
   const raiz = new THREE.Group(); scene.add(raiz);
@@ -42,8 +42,8 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
   raiz.add(piso);
 
   // Materiales compartidos
-  const metal = keep(new THREE.MeshStandardMaterial({ color: 0x587177, metalness: 0.55, roughness: 0.42 }));
-  const tabla = keep(new THREE.MeshStandardMaterial({ color: 0x93adb1, metalness: 0.6, roughness: 0.38 }));
+  const metal = keep(new THREE.MeshStandardMaterial({ color: 0x7d8799, metalness: 0.6, roughness: 0.4 }));
+  const tabla = keep(new THREE.MeshStandardMaterial({ color: 0xc3cad6, metalness: 0.5, roughness: 0.42 }));
   const lenteMat = keep(new THREE.MeshPhysicalMaterial({ color: 0x0b1018, metalness: 0.6, roughness: 0.15, clearcoat: 1 }));
   const geoCache = new Map();
   const geo = (k, fn) => { if (!geoCache.has(k)) geoCache.set(k, keep(fn())); return geoCache.get(k); };
@@ -107,7 +107,7 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
         const nivel = Math.floor(k / porNivel), pos = k % porNivel;
         const est = estadoEquipo(eq);
         const s = ESTADOS[est];
-        const mat = new THREE.MeshPhysicalMaterial({ color: s.color, roughness: 0.28, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.1, emissive: s.color, emissiveIntensity: est === 'late' ? 0.35 : 0.08, transparent: true, opacity: 1 });
+        const mat = new THREE.MeshPhysicalMaterial({ color: s.color, roughness: 0.28, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.1, emissive: s.color, emissiveIntensity: est === 'late' ? 0.35 : 0.12, transparent: true, opacity: 1 });
         const mesh = new THREE.Mesh(geo(`cuerpo-${cat.nombre}`, () => cajaRedondeada(THREE, w, h, d, Math.min(w, h) * 0.12, 0.012, segs)), mat);
         if (lente) {
           const r = lente === 'camara' ? 0.1 : 0.075;
@@ -295,7 +295,7 @@ function texturaPiso(THREE) {
   const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
   grad.addColorStop(0, 'rgba(36,58,88,.95)'); grad.addColorStop(0.6, 'rgba(19,33,58,.7)'); grad.addColorStop(1, 'rgba(11,20,36,0)');
   g.fillStyle = grad; g.fillRect(0, 0, s, s);
-  g.strokeStyle = 'rgba(95,208,200,.12)'; g.lineWidth = 2;
+  g.strokeStyle = 'rgba(138,162,255,.12)'; g.lineWidth = 2;
   for (let i = 0; i <= s; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, s); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(s, i); g.stroke(); }
   g.globalCompositeOperation = 'destination-in';
   const mask = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); mask.addColorStop(0, '#000'); mask.addColorStop(0.75, 'rgba(0,0,0,.6)'); mask.addColorStop(1, 'rgba(0,0,0,0)');
@@ -307,8 +307,8 @@ function texturaPiso(THREE) {
 function texturaRotulo(THREE, nombre, n) {
   const w = 512, h = 128, c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d');
-  g.fillStyle = 'rgba(15,23,25,.85)'; rr(g, 4, 14, w - 8, h - 28, 14); g.fill();
-  g.strokeStyle = 'rgba(95,208,200,.6)'; g.lineWidth = 3; rr(g, 4, 14, w - 8, h - 28, 14); g.stroke();
+  g.fillStyle = 'rgba(10,16,28,.85)'; rr(g, 4, 14, w - 8, h - 28, 14); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3; rr(g, 4, 14, w - 8, h - 28, 14); g.stroke();
   g.fillStyle = '#eef5f1'; g.font = `600 50px ${FUENTE}`; g.textBaseline = 'middle'; g.textAlign = 'center';
   g.fillText(`${nombre} · ${n}`, w / 2, h / 2 + 2);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;

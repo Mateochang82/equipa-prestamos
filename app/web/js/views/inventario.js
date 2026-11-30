@@ -52,7 +52,7 @@ export function render(root, { params }) {
         const s = estadoEquipo(e); const p = prestamoDe(e.id_equipo);
         return `<button class="equip tilt is-${s}" type="button" data-tilt data-ver="${e.id_equipo}" aria-label="${esc(`${e.codigo_inventario}, ${e.marca} ${e.modelo}`)}">
           <span class="equip-top"><span class="glyph">${icon(iconoDe(e.categoria), 'icon icon-lg')}</span>${chipEstado(e)}</span>
-          <span><strong class="equip-name">${esc(e.marca)} ${esc(e.modelo)}</strong><span class="code">${esc(e.codigo_inventario)}</span></span>
+          <span><strong class="equip-name">${esc(e.marca)} ${esc(e.modelo)}</strong><span class="tag is-${s}">${esc(e.codigo_inventario)}</span></span>
           <span class="meta"><span>${esc(e.categoria)}</span><span>${p ? esc(p.estudiante.split(' ')[0]) + (p.vencido ? ` · ${p.dias_atraso} d` : '') : `hasta ${e.dias_max_prestamo} días`}</span></span>
         </button>`; }).join('')}</div>`;
     } else {

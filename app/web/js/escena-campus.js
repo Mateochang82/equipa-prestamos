@@ -6,13 +6,13 @@
    portátil por el sendero y el portátil cambia de estado. Geometría procedimental, sin descargas.
    Interfaz pública: set, setStageFrame, setPointer, setHover, setLive, pick, resize, start, stop, dispose. */
 const C = {
-  rock: 0x22324a, rockDark: 0x16233a, stone: 0xe9ebe4, stone2: 0xd7dcd3, path: 0xc9c2b0, grass: 0x2f8f88, grassDark: 0x23706b,
-  navy: 0x1b2a41, ink: 0x0f1a2c, wood: 0xb88a5a, woodDark: 0x8a6440, metal: 0x8c9aac, metalDark: 0x5b6a80, glass: 0xbfe6e3,
-  teal: 0x14a3a1, tealLight: 0x5fd0c8, amber: 0xf0a046, amberLight: 0xffc073, coral: 0xef6f5e, white: 0xf7f6f1, skin: 0xe8d9c6,
+  rock: 0x1a2540, rockDark: 0x101828, stone: 0xc9d0dc, stone2: 0xaeb7c6, path: 0xdfe4ec, grass: 0x93b3a8, grassDark: 0x74978b,
+  navy: 0x1c2a44, ink: 0x0d1424, wood: 0xcfd5df, woodDark: 0x9aa5b6, metal: 0xb4bdcb, metalDark: 0x6b768c, glass: 0xc8d6ff,
+  teal: 0x2f54eb, tealLight: 0x8aa2ff, amber: 0xffb020, amberLight: 0xffe2b0, coral: 0xff5c5c, white: 0xe4e8ef, skin: 0xe6d5c3, ok: 0x3ddc97,
 };
 const TAU = Math.PI * 2;
 export const NOMBRES = ['Catálogo', 'Solicitud', 'Préstamo', 'En uso', 'Devolución', 'Bitácora'];
-const ESTADO_COLOR = { ok: C.tealLight, busy: C.amber, late: C.coral, mant: 0x9aa7b6, baja: 0x3a4659 };
+const ESTADO_COLOR = { ok: C.ok, busy: C.amber, late: C.coral, mant: 0x8b96a8, baja: 0x3a465c };
 const RP = 4.1;          // radio del sendero
 const RS = 5.15;         // radio de las estaciones
 const A0 = Math.PI / 2;  // la biblioteca queda al frente
@@ -67,10 +67,10 @@ export function createCampus(THREE, canvas, options = {}) {
   // Datos en vivo (los pasa la página con setLive)
   let datos = { disponibles: null, activos: null, vencidos: null, total: null, estados: [] };
   const pantalla = canvasTexture(512, 320, (g, w) => {
-    g.fillStyle = '#0f1a2c'; g.fillRect(0, 0, w, 320);
-    g.fillStyle = '#5fd0c8'; rr(g, 26, 24, 26, 26, 7); g.fill();
+    g.fillStyle = '#0a101c'; g.fillRect(0, 0, w, 320);
+    g.fillStyle = '#2f54eb'; rr(g, 26, 24, 26, 26, 7); g.fill();
     g.fillStyle = '#f7f6f1'; g.font = `600 30px ${FONT}`; g.textBaseline = 'middle'; g.fillText('Equipa · en vivo', 64, 38);
-    [['Disponibles', datos.disponibles, '#5fd0c8'], ['Prestados', datos.activos, '#ffc073'], ['Con atraso', datos.vencidos, '#ef8f80']].forEach(([t, v, col], i) => {
+    [['Disponibles', datos.disponibles, '#3ddc97'], ['Prestados', datos.activos, '#ffc04d'], ['Con atraso', datos.vencidos, '#ff6b6b']].forEach(([t, v, col], i) => {
       const x = 26 + i * 160;
       g.fillStyle = 'rgba(255,255,255,.06)'; rr(g, x, 76, 146, 122, 14); g.fill();
       g.fillStyle = col; g.font = `600 70px ${FONT}`; g.fillText(v === null ? '—' : String(v), x + 16, 126);
@@ -79,27 +79,29 @@ export function createCampus(THREE, canvas, options = {}) {
     if (datos.total) {
       const d = (datos.disponibles || 0) / datos.total;
       g.fillStyle = 'rgba(255,255,255,.08)'; rr(g, 26, 228, 460, 20, 10); g.fill();
-      g.fillStyle = '#14a3a1'; rr(g, 26, 228, Math.max(20, 460 * d), 20, 10); g.fill();
+      g.fillStyle = '#3ddc97'; rr(g, 26, 228, Math.max(20, 460 * d), 20, 10); g.fill();
       g.fillStyle = '#b9c4d2'; g.font = `500 22px ${FONT}`; g.fillText(`${Math.round(d * 100)} % del inventario disponible`, 26, 282);
     }
   });
   function cartel(n, nombre) {
     return canvasTexture(512, 128, (g, w, h) => {
-      g.fillStyle = 'rgba(11,20,36,.86)'; rr(g, 6, 18, w - 12, h - 36, 46); g.fill();
-      g.strokeStyle = 'rgba(95,208,200,.55)'; g.lineWidth = 3; rr(g, 6, 18, w - 12, h - 36, 46); g.stroke();
-      g.fillStyle = '#ffc073'; g.font = `600 40px ${FONT}`; g.textBaseline = 'middle'; g.fillText(String(n).padStart(2, '0'), 44, h / 2 + 2);
-      g.fillStyle = '#f7f6f1'; g.font = `600 50px ${FONT}`; g.fillText(nombre, 112, h / 2 + 2);
+      g.fillStyle = 'rgba(10,16,28,.84)'; rr(g, 6, 18, w - 12, h - 36, 20); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 2; rr(g, 6, 18, w - 12, h - 36, 20); g.stroke();
+      g.fillStyle = '#8aa2ff'; g.font = `600 40px ${FONT}`; g.textBaseline = 'middle'; g.fillText(String(n).padStart(2, '0'), 44, h / 2 + 2);
+      g.fillStyle = '#f2f4f8'; g.font = `600 48px ${FONT}`; g.fillText(nombre, 112, h / 2 + 2);
     });
   }
 
   /* ------------------------------------------------------------------ isla y entorno */
   const isla = new THREE.Group();
   // Plaza superior y borde de césped
-  isla.add(cyl(6.75, 6.6, 0.22, 72, M.grass, 0, -0.11, 0));
+  isla.add(cyl(6.75, 6.6, 0.22, 72, M.stone2, 0, -0.11, 0));
   isla.add(cyl(6.1, 6.1, 0.08, 72, M.stone, 0, 0.04, 0));
   // Sendero (anillo de adoquines)
   const sendero = mesh(new THREE.RingGeometry(RP - 0.42, RP + 0.42, 96), M.path, 0, 0.085, 0, false); sendero.rotation.x = -Math.PI / 2; sendero.receiveShadow = true; isla.add(sendero);
-  for (let i = 0; i < 48; i++) { const a = (i / 48) * TAU; const m = box(0.05, 0.012, 0.6, M.stone2, Math.cos(a) * RP, 0.092, Math.sin(a) * RP, false); m.rotation.y = -a; isla.add(m); }
+  const guia = glow(C.tealLight, 1.4); disposables.push(guia);
+  { const g = mesh(new THREE.TorusGeometry(RP, 0.018, 6, 160), guia, 0, 0.1, 0, false); g.rotation.x = Math.PI / 2; isla.add(g); }
+  for (let i = 0; i < 0; i++) { const a = (i / 48) * TAU; const m = box(0.05, 0.012, 0.6, M.stone2, Math.cos(a) * RP, 0.092, Math.sin(a) * RP, false); m.rotation.y = -a; isla.add(m); }
   // Roca inferior: perfil de revolución de pocas caras con relieve
   const perfil = [[6.62, -0.2], [6.3, -0.9], [5.4, -1.6], [4.6, -2.3], [3.4, -3.2], [2.1, -4.0], [1.0, -4.6], [0.2, -4.9], [0, -4.95]].map(([r, y]) => new THREE.Vector2(r, y));
   const rocaG = new THREE.LatheGeometry(perfil, 11);
@@ -112,7 +114,7 @@ export function createCampus(THREE, canvas, options = {}) {
   const arbol = (x, z, s = 1) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.add(cyl(0.09 * s, 0.13 * s, 1.1 * s, 8, M.woodDark, 0, 0.55 * s, 0)); g.add(mesh(new THREE.IcosahedronGeometry(0.62 * s, 0), M.grass, 0, 1.35 * s, 0)); g.add(mesh(new THREE.IcosahedronGeometry(0.42 * s, 0), M.grassDark, 0.28 * s, 1.75 * s, 0.1 * s)); return g; };
   isla.add(arbol(0, 0, 1.9));
   isla.add(cyl(1.25, 1.3, 0.22, 40, M.stone2, 0, 0.16, 0));
-  const agua = mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.05, 40), new THREE.MeshStandardMaterial({ color: C.teal, roughness: 0.15, metalness: 0.2, emissive: C.teal, emissiveIntensity: 0.25 }), 0, 0.26, 0, false); isla.add(agua); disposables.push(agua.material);
+  const agua = mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.05, 40), new THREE.MeshStandardMaterial({ color: 0x6f8cff, roughness: 0.12, metalness: 0.3, emissive: C.teal, emissiveIntensity: 0.12 }), 0, 0.26, 0, false); isla.add(agua); disposables.push(agua.material);
   [[-1.8, 2.2], [2.3, 1.9], [-2.4, -1.6], [2.0, -2.3]].forEach(([x, z], i) => isla.add(arbol(x, z, 0.75 + (i % 2) * 0.2)));
   // Faroles a lo largo del sendero
   const faroles = [];
@@ -157,7 +159,7 @@ export function createCampus(THREE, canvas, options = {}) {
     pantallaG.add(box(0.9, 1.18, 0.02, M.white, 0, 0, 0.05, false));
     const lineas = [[0.38, 0.6], [0.22, 0.5], [0.02, 0.68], [-0.14, 0.52], [-0.3, 0.4]].map(([y, w], i) => { const gg = new THREE.BoxGeometry(w, 0.05, 0.01); gg.translate(w / 2, 0, 0); const m = mesh(gg, M.ink, -0.36, y, 0.065, false); pantallaG.add(m); return m; });
     pantallaG.add(box(0.2, 0.24, 0.01, M.wood, 0.25, 0.34, 0.065, false));
-    const okMat = glow(C.teal, 0.2); disposables.push(okMat);
+    const okMat = glow(C.ok, 0.2); disposables.push(okMat);
     const ok = box(0.22, 0.22, 0.02, okMat, 0.24, -0.38, 0.07, false); pantallaG.add(ok);
     return { group: g, update(w, t) {
       lineas.forEach((l, i) => { l.scale.x = 0.25 + 0.75 * sm(i * 0.12, i * 0.12 + 0.4, w); });
@@ -170,7 +172,7 @@ export function createCampus(THREE, canvas, options = {}) {
     g.add(box(2.3, 0.07, 0.85, M.white, 0, 0.88, -0.35));
     for (const x of [-1.05, 1.05]) g.add(box(0.09, 1.6, 0.09, M.metalDark, x, 1.7, -0.6));
     // toldo a rayas ámbar/blanco
-    for (let i = 0; i < 6; i++) { const t = box(0.38, 0.06, 1.0, i % 2 ? M.white : M.amber, -0.95 + i * 0.38, 2.5, -0.35); t.rotation.x = -0.25; g.add(t); }
+    for (let i = 0; i < 6; i++) { const t = box(0.38, 0.06, 1.0, i % 2 ? M.white : M.navy, -0.95 + i * 0.38, 2.5, -0.35); t.rotation.x = -0.25; g.add(t); }
     // candado grande: el arco baja cuando el préstamo queda registrado (FOR UPDATE)
     const lock = new THREE.Group(); lock.position.set(0.55, 0.92, -0.25); g.add(lock);
     const cuerpo = std(C.amber, { metalness: 0.6, roughness: 0.3 }); disposables.push(cuerpo);
@@ -276,13 +278,13 @@ export function createCampus(THREE, canvas, options = {}) {
   const mochila = std(C.teal, { roughness: 0.6 }); disposables.push(mochila);
   estudiante.add(box(0.26, 0.32, 0.12, mochila, 0, 0.55, -0.2));
   const lapMat = std(C.metal, { roughness: 0.3, metalness: 0.7 }); disposables.push(lapMat);
-  const bordeMat = glow(C.tealLight, 0.9); disposables.push(bordeMat);
+  const bordeMat = glow(C.ok, 0.9); disposables.push(bordeMat);
   const portatil = new THREE.Group(); portatil.position.set(0, 0.55, 0.24); portatil.rotation.x = -1.2; estudiante.add(portatil);
   portatil.add(box(0.42, 0.04, 0.3, lapMat, 0, 0, 0)); portatil.add(box(0.44, 0.012, 0.32, bordeMat, 0, -0.024, 0, false));
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: C.tealLight, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); disposables.push(halo.material);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: C.ok, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); disposables.push(halo.material);
   halo.scale.setScalar(1.6); halo.position.set(0, 0.6, 0); estudiante.add(halo);
   isla.add(estudiante);
-  const cTeal = new THREE.Color(C.tealLight), cAmber = new THREE.Color(C.amber), cCoral = new THREE.Color(C.coral);
+  const cTeal = new THREE.Color(C.ok), cAmber = new THREE.Color(C.amber), cCoral = new THREE.Color(C.coral);
   function actualizarEstudiante(u, t) {
     const lent = sm(1.9, 2.1, u) * (1 - sm(4.0, 4.2, u));
     const late = sm(3.3, 3.6, u) * (1 - sm(4.0, 4.2, u));
@@ -293,19 +295,19 @@ export function createCampus(THREE, canvas, options = {}) {
   }
 
   // Luciérnagas
-  const NP = coarse ? 70 : 140;
+  const NP = coarse ? 40 : 80;
   const ptsGeo = new THREE.BufferGeometry();
   const arr = new Float32Array(NP * 3); const fase = new Float32Array(NP);
   for (let i = 0; i < NP; i++) { const a = Math.random() * TAU, r = 2 + Math.random() * 7; arr[i * 3] = Math.cos(a) * r; arr[i * 3 + 1] = 0.5 + Math.random() * 4.5; arr[i * 3 + 2] = Math.sin(a) * r; fase[i] = Math.random() * TAU; }
   ptsGeo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-  const ptsMat = new THREE.PointsMaterial({ map: glowMap, color: C.amberLight, size: 0.16, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending });
+  const ptsMat = new THREE.PointsMaterial({ map: glowMap, color: 0xbfd0ff, size: 0.11, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
   const luciernagas = new THREE.Points(ptsGeo, ptsMat); isla.add(luciernagas); disposables.push(ptsGeo, ptsMat);
   const base = arr.slice();
 
   /* ------------------------------------------------------------------ render, luz y cámara */
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   let pixelRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
@@ -313,23 +315,23 @@ export function createCampus(THREE, canvas, options = {}) {
   const scene = new THREE.Scene();
   const env = new THREE.Scene();
   const lit = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide });
-  env.add(new THREE.Mesh(new THREE.BoxGeometry(40, 30, 40), new THREE.MeshBasicMaterial({ color: 0x0b1424, side: THREE.BackSide })));
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(40, 30, 40), new THREE.MeshBasicMaterial({ color: 0x0a101c, side: THREE.BackSide })));
   const top = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), lit(0xf3efe6, 4.5)); top.position.y = 14; top.rotation.x = Math.PI / 2; env.add(top);
-  const warm = new THREE.Mesh(new THREE.PlaneGeometry(12, 9), lit(0xffc073, 3)); warm.position.set(18, 4, 6); warm.rotation.y = -Math.PI / 2; env.add(warm);
-  const cool = new THREE.Mesh(new THREE.PlaneGeometry(14, 9), lit(0x5fd0c8, 2.2)); cool.position.set(-18, 3, -6); cool.rotation.y = Math.PI / 2; env.add(cool);
+  const warm = new THREE.Mesh(new THREE.PlaneGeometry(12, 9), lit(0xffe2c0, 2.6)); warm.position.set(18, 4, 6); warm.rotation.y = -Math.PI / 2; env.add(warm);
+  const cool = new THREE.Mesh(new THREE.PlaneGeometry(14, 9), lit(0x8aa2ff, 2.4)); cool.position.set(-18, 3, -6); cool.rotation.y = Math.PI / 2; env.add(cool);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTarget = pmrem.fromScene(env, 0.04); pmrem.dispose();
   env.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-  scene.environment = envTarget.texture; scene.environmentIntensity = 0.8;
-  scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x1b2a41, 0.9));
-  const key = new THREE.DirectionalLight(0xfff1dc, 3.0);
+  scene.environment = envTarget.texture; scene.environmentIntensity = 0.6;
+  scene.add(new THREE.HemisphereLight(0xdfe6f5, 0x1b2a41, 0.6));
+  const key = new THREE.DirectionalLight(0xfff4e6, 2.3);
   key.position.set(7, 12, 8); key.castShadow = true;
   key.shadow.mapSize.setScalar(coarse ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 2, far: 34 });
   key.shadow.camera.updateProjectionMatrix(); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03;
   scene.add(key);
   const rim = new THREE.DirectionalLight(C.tealLight, 1.4); rim.position.set(-9, 4, -7); scene.add(rim);
-  const foco = new THREE.PointLight(C.amberLight, 0, 7, 1.6); isla.add(foco);
+  const foco = new THREE.PointLight(0xffffff, 0, 7, 1.6); isla.add(foco);
   scene.add(isla);
 
   const target = { overview: 1, progress: 0 };

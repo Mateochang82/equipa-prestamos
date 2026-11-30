@@ -24,7 +24,7 @@ import contenido as C  # noqa: E402
 CAT = json.load(open(os.path.join(HERE, "catalogo_bd.json"), encoding="utf-8"))
 META = json.load(open(os.path.join(HERE, "meta.json"), encoding="utf-8"))
 
-NAVY, TEAL, ORANGE, GREY, LIGHT = "#1B2A41", "#0F7C80", "#D9822B", "#5C6773", "#EEF3F6"
+NAVY, TEAL, ORANGE, GREY, LIGHT = "#0D1424", "#2F54EB", "#E79B10", "#6B768C", "#F4F6F9"
 
 # ------------------------------------------------------------------ catálogo
 cols = {}
@@ -350,7 +350,7 @@ def presentacion(path, er_png, arq_png):
         bar = s.shapes.add_shape(1, 0, 0, prs.slide_width, Inches(1.0))
         bar.fill.solid(); bar.fill.fore_color.rgb = rgb(NAVY); bar.line.fill.background()
         text(s, 0.5, 0.18, 10, 0.7, title, 28, "#FFFFFF", True)
-        text(s, 10.2, 0.32, 2.9, 0.5, speaker, 13, "#9FD3D5")
+        text(s, 10.2, 0.32, 2.9, 0.5, speaker, 13, "#8AA2FF")
         if notes:
             s.notes_slide.notes_text_frame.text = notes
         return s
@@ -376,7 +376,7 @@ def presentacion(path, er_png, arq_png):
     bg = s.shapes.add_shape(1, 0, 0, prs.slide_width, prs.slide_height)
     bg.fill.solid(); bg.fill.fore_color.rgb = rgb(NAVY); bg.line.fill.background()
     text(s, 0.8, 2.2, 11.5, 1.2, C.TITULO, 44, "#FFFFFF", True)
-    text(s, 0.8, 3.4, 11.5, 0.8, C.SUBTITULO, 20, "#9FD3D5")
+    text(s, 0.8, 3.4, 11.5, 0.8, C.SUBTITULO, 20, "#8AA2FF")
     text(s, 0.8, 4.2, 11.5, 1.6, [C.FECHA, C.INTEGRANTES, f"Repositorio: {META['repo']} · rama {META['rama']}"],
          16, "#FFFFFF")
     # 2 Problema
@@ -473,7 +473,7 @@ def presentacion(path, er_png, arq_png):
     bg.fill.solid(); bg.fill.fore_color.rgb = rgb(NAVY); bg.line.fill.background()
     text(s, 0.8, 2.8, 11.5, 1.2, "Preguntas", 48, "#FFFFFF", True)
     text(s, 0.8, 4.0, 11.5, 1, "3FN · concurrencia · procedimientos frente a triggers · rollback · persistencia",
-         20, "#9FD3D5")
+         20, "#8AA2FF")
     prs.save(path)
 
 

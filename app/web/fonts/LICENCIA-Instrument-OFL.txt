@@ -1,5 +1,4 @@
 Instrument Sans: Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
-Instrument Serif: Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
 
 Archivos: subconjunto latino (woff2) tal como lo distribuye Google Fonts; copiados sin modificar el 30/11/2026
 desde la caché de compilación del proyecto your IdeA. Se sirven localmente (sin CDN).

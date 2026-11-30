@@ -83,10 +83,10 @@ export function render(root, { params }) {
     const lista = store.activos.filter((p) => filtro === 'todos' || p.vencido).sort((a, b) => b.dias_atraso - a.dias_atraso);
     cont.innerHTML = lista.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>#</th><th>Estudiante</th><th>Equipo</th><th class="hide-sm">Prestado</th><th>Vence</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>
       ${lista.map((p) => `<tr><td class="num">${p.id_prestamo}</td><td><b>${esc(p.estudiante)}</b><span class="sub">${esc(p.codigo_estudiante)} · ${esc(p.programa)}</span></td>
-        <td><button class="btn btn-ghost btn-sm" type="button" data-equipo="${p.id_equipo}">${esc(p.codigo_inventario)}</button><span class="sub">${esc(p.equipo)}</span></td>
+        <td><button class="tag is-${p.vencido ? 'late' : 'busy'}" type="button" data-equipo="${p.id_equipo}">${esc(p.codigo_inventario)}</button><span class="sub">${esc(p.equipo)}</span></td>
         <td class="hide-sm">${fechaHora(p.fecha_prestamo)}</td><td>${fechaHora(p.fecha_limite)}<span class="sub">${relativo(p.fecha_limite)}</span></td>
         <td>${p.vencido ? `<span class="chip chip-late">${p.dias_atraso} d de atraso</span>` : '<span class="chip chip-busy">Al día</span>'}</td>
-        <td><div class="row-actions"><button class="btn btn-sm btn-teal" type="button" data-devolver="${p.id_prestamo}">${icon('return')} Devolver</button></div></td></tr>`).join('')}
+        <td><div class="row-actions"><button class="btn btn-sm" type="button" data-devolver="${p.id_prestamo}">${icon('return')} Devolver</button></div></td></tr>`).join('')}
     </tbody></table></div>` : vacio('check', filtro === 'vencidos' ? 'Ningún préstamo con atraso' : 'No hay préstamos activos', 'Todo en orden.');
   };
   const pintarTodo = () => { if (!store.cargadoEn) return; pintarEstudiantes(); pintarEquipos(); pintarResumen(); pintarActivos(); };

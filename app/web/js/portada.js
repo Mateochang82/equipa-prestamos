@@ -174,18 +174,18 @@ export function iniciarPortada() {
   function pintarVentanas(k) {
     const pct = k.total ? Math.round((k.disponibles / k.total) * 100) : 0;
     $('#preview-almacen').innerHTML = `
-      <div class="eq-panel-heading"><p>vw_catalogo_equipos · ${store.categorias.length} categorías</p><h3>Cada equipo tiene su estado.</h3></div>
+      <div class="eq-panel-heading"><p>vw_catalogo_equipos</p><h3>Cada equipo tiene su estado.</h3></div>
       <div class="eq-big"><div><span>Disponibles ahora</span><strong>${k.disponibles}<small>de ${k.total}</small></strong></div><p>${pct} % del inventario está en el estante. La disponibilidad se calcula con cada consulta.</p></div>
       <div class="eq-tiles">${store.equipos.slice(0, 15).map((e) => { const s = estadoEquipo(e); return `<div class="eq-tile is-${s}"><b>${esc(e.codigo_inventario)}</b>${esc(ESTADOS[s].txt)}<i></i></div>`; }).join('')}</div>`;
     const act = [...store.activos].sort((a, b) => b.dias_atraso - a.dias_atraso);
     $('#preview-prestamos').innerHTML = `
-      <div class="eq-panel-heading"><p>vw_prestamos_activos · fn_dias_atraso</p><h3>Quién tiene qué, y hasta cuándo.</h3></div>
+      <div class="eq-panel-heading"><p>vw_prestamos_activos</p><h3>Quién tiene qué, y hasta cuándo.</h3></div>
       <div class="eq-big"><div><span>Préstamos activos</span><strong>${k.activos}<small>${k.vencidos} con atraso</small></strong></div><p>Ordenados por días de atraso, calculados para hoy.</p></div>
-      <ul class="eq-list">${act.slice(0, 5).map((p) => `<li><div><strong>${esc(p.estudiante)}</strong><span>${esc(p.codigo_inventario)} · ${esc(p.equipo)} · vence ${relativo(p.fecha_limite)}</span></div>${p.vencido ? `<span class="chip chip-late">${p.dias_atraso} d de atraso</span>` : '<span class="chip chip-busy">Al día</span>'}</li>`).join('') || '<li><div><strong>No hay préstamos activos</strong><span>Todos los equipos están en el estante.</span></div></li>'}</ul>`;
+      <ul class="eq-list">${act.slice(0, 5).map((p) => `<li><div><strong>${esc(p.estudiante)}</strong><span>${esc(p.equipo)} (${esc(p.codigo_inventario)}), vence ${relativo(p.fecha_limite)}</span></div>${p.vencido ? `<span class="chip chip-late">${p.dias_atraso} d de atraso</span>` : '<span class="chip chip-busy">Al día</span>'}</li>`).join('') || '<li><div><strong>No hay préstamos activos</strong><span>Todos los equipos están en el estante.</span></div></li>'}</ul>`;
     $('#preview-bitacora').innerHTML = `
-      <div class="eq-panel-heading"><p>evento_prestamo · escrita por triggers</p><h3>Cada paso deja su huella.</h3></div>
+      <div class="eq-panel-heading"><p>evento_prestamo</p><h3>Cada paso deja su huella.</h3></div>
       <div class="eq-big"><div><span>Eventos registrados</span><strong>${store.salud?.eventos ?? '—'}</strong></div><p>Apertura y devolución, una sola vez por préstamo.</p></div>
-      <ul class="eq-list">${store.eventos.slice(0, 5).map((e) => `<li><div><strong>${e.tipo === 'DEVOLUCION' ? 'Devolución' : 'Préstamo'} #${e.id_prestamo} · ${esc(e.codigo_inventario)}</strong><span>${esc(e.estudiante)} · ${fechaHora(e.fecha_evento)} · ${esc(e.usuario_bd)}</span></div><span class="chip ${e.tipo === 'DEVOLUCION' ? 'chip-ok' : 'chip-busy'}">${e.tipo}</span></li>`).join('')}</ul>`;
+      <ul class="eq-list">${store.eventos.slice(0, 5).map((e) => `<li><div><strong>${e.tipo === 'DEVOLUCION' ? 'Devolución' : 'Préstamo'} #${e.id_prestamo} de ${esc(e.codigo_inventario)}</strong><span>${esc(e.estudiante)}, ${fechaHora(e.fecha_evento)}. Rol ${esc(e.usuario_bd)}</span></div><span class="chip ${e.tipo === 'DEVOLUCION' ? 'chip-ok' : 'chip-busy'}">${e.tipo === 'DEVOLUCION' ? 'Devuelto' : 'Prestado'}</span></li>`).join('')}</ul>`;
   }
   onChange(vivo); vivo();
 

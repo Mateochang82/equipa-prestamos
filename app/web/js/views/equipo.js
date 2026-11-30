@@ -15,9 +15,9 @@ export async function abrirEquipo(id) {
   const p = prestamoDe(id);
   const st = estadoEquipo(eq);
   const box = drawer({
-    titulo: `<span class="crumb">${esc(eq.categoria)} · <span class="code">${esc(eq.codigo_inventario)}</span></span><h2 id="layer-title">${esc(eq.marca)} ${esc(eq.modelo)}</h2>`,
+    titulo: `<span class="crumb"><span class="tag is-${st}">${esc(eq.codigo_inventario)}</span>${esc(eq.categoria)}</span><h2 id="layer-title">${esc(eq.marca)} ${esc(eq.modelo)}</h2>`,
     cuerpo: `
-      <div class="toolbar">${chipEstado(eq)}<span class="chip chip-plain">${icon(iconoDe(eq.categoria))} ${esc(eq.categoria)} · hasta ${eq.dias_max_prestamo} días</span></div>
+      <div class="toolbar">${chipEstado(eq)}<span class="chip chip-plain">${icon(iconoDe(eq.categoria))} Préstamo de hasta ${eq.dias_max_prestamo} días</span></div>
       ${p ? `<div class="callout ${p.vencido ? '' : 'info'}">${icon(p.vencido ? 'alert' : 'clock')}<div><b>${p.vencido ? `Con ${p.dias_atraso} día(s) de atraso` : 'Prestado'}</b><br>${esc(p.estudiante)} · ${esc(p.programa)}<br>Vence ${fechaHora(p.fecha_limite)}</div></div>` : ''}
       <dl class="kv">
         <dt>Código</dt><dd class="code">${esc(eq.codigo_inventario)}</dd>
@@ -52,7 +52,7 @@ export async function abrirEquipo(id) {
 export function timeline(eventos) {
   return `<ol class="timeline">${eventos.map((ev) => `
     <li><span class="dot ${ev.tipo === 'DEVOLUCION' ? 'dev' : ''}">${icon(ev.tipo === 'DEVOLUCION' ? 'return' : 'swap')}</span>
-      <div><b>${ev.tipo === 'DEVOLUCION' ? 'Devolución' : 'Préstamo'} · #${ev.id_prestamo}</b>
+      <div><b>${ev.tipo === 'DEVOLUCION' ? 'Devolución' : 'Préstamo'} #${ev.id_prestamo}</b>
       <time datetime="${esc(ev.fecha_evento)}">${fechaHora(ev.fecha_evento)}</time>
       <p>${esc(ev.detalle || '')}</p>${ev.estudiante ? `<small>${esc(ev.estudiante)}${ev.codigo_inventario ? ` · ${esc(ev.codigo_inventario)}` : ''}</small>` : ''}</div></li>`).join('')}</ol>`;
 }
