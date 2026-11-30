@@ -1,0 +1,125 @@
+# Demo scripts/demo.ps1 Â· 2026-11-30T14:44:20-05:00 Â· commit dedaffb (docs regenerados sin commit)
+
+=== 1. Salud: la app consulta PostgreSQL por la red interna (host db)
+> GET /health
+< HTTP 200
+
+
+status   : ok
+database : prestamos
+version  : PostgreSQL 16.6
+tablas   : 6
+vistas   : 2
+equipos  : 11
+
+
+
+
+=== 2. Catalogo (vista vw_catalogo_equipos + fn_equipo_disponible)
+> GET /equipos
+< HTTP 200
+
+id_equipo codigo_inventario categoria estado        disponible
+--------- ----------------- --------- ------        ----------
+        1 INV-POR-001       Port til  ACTIVO              True
+        2 INV-POR-002       Port til  ACTIVO              True
+        3 INV-POR-003       Port til  ACTIVO             False
+        4 INV-TAB-001       Tableta   ACTIVO             False
+        5 INV-TAB-002       Tableta   MANTENIMIENTO      False
+        6 INV-CAM-001       C mara    ACTIVO              True
+        7 INV-CAM-002       C mara    ACTIVO              True
+        8 INV-PRO-001       Proyector ACTIVO             False
+        9 INV-IOT-001       Kit IoT   ACTIVO              True
+       10 INV-IOT-002       Kit IoT   BAJA               False
+       11 DEMO-144413       C mara    ACTIVO              True
+
+
+
+=== 3. CRUD: crear un equipo nuevo (POST /equipos)
+> POST /equipos
+< HTTP 201
+
+
+id_equipo         : 12
+codigo_inventario : DEMO-144421
+categoria         : C mara
+dias_max_prestamo : 3
+disponible        : True
+
+
+
+
+=== 4. Prestar el equipo 12 a la estudiante 1 (CALL sp_prestar_equipo)
+> POST /prestamos
+< HTTP 201
+
+
+id_prestamo    : 8
+id_estudiante  : 1
+id_equipo      : 12
+fecha_prestamo : 2026-11-30T14:44:21.514419-05:00
+fecha_limite   : 2026-12-02T14:44:21.514419-05:00
+
+
+
+
+=== 5. Intentar prestarlo otra vez: debe responder 409
+> POST /prestamos
+< HTTP 409
+
+
+sqlstate : PR409
+mensaje  : Equipo 12 ya tiene un pr‚stamo abierto
+
+
+
+
+=== 6. Reporte de prestamos activos (vista vw_prestamos_activos + fn_dias_atraso)
+> GET /prestamos/activos
+< HTTP 200
+
+id_prestamo estudiante             codigo_inventario dias_atraso vencido
+----------- ----------             ----------------- ----------- -------
+          3 Andr‚s Mart¡nez Ruiz   INV-POR-003                 5    True
+          5 Valentina Castro Mej¡a INV-PRO-001                 4    True
+          4 Santiago L¢pez Torres  INV-TAB-001                 0   False
+          8 Laura G¢mez P‚rez      DEMO-144421                 0   False
+
+
+
+=== 7. Devolver (CALL sp_devolver_equipo)
+> POST /prestamos/8/devolucion
+< HTTP 200
+
+
+id_prestamo      : 8
+fecha_devolucion : 2026-11-30T14:44:21.678680-05:00
+dias_atraso      : 0
+
+
+
+
+=== 8. Eventos del prestamo: los escribieron los triggers
+> GET /prestamos/8/eventos
+< HTTP 200
+
+id_evento tipo       fecha_evento                     detalle                                                   
+--------- ----       ------------                     -------                                                   
+       12 APERTURA   2026-11-30T14:44:21.514419-05:00 Equipo 12 prestado a estudiante 1; l¡mite 2026-12-02 14:44
+       13 DEVOLUCION 2026-11-30T14:44:21.678680-05:00 Devuelto con 0 d¡a(s) de atraso                           
+
+
+
+=== 9. Borrar un equipo con historial: la FK lo protege (409)
+> DELETE /equipos/12
+< HTTP 409
+
+
+sqlstate : 23503
+mensaje  : update or delete on table "equipo" violates foreign key constraint "prestamo_id_equipo_fkey" on table 
+           "prestamo"
+
+
+
+
+Demo terminada en 0.6 s (tiempo de maquina, sin explicacion oral).

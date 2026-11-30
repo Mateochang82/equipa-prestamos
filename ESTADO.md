@@ -38,6 +38,29 @@ Bitácora de hitos: comando, resultado observado, bloqueo y siguiente acción. Z
 | PDF | render con PyMuPDF a PNG y revisión visual | 5 páginas con ER, diccionario de 37 campos, arquitectura y justificación de 8 objetos, legibles. |
 | PPTX | apertura con PowerPoint (COM) y exportación de las 13 diapositivas a PNG | Abre en PowerPoint; los diagramas y tablas se leen. |
 
+## Hito 4. Revisión crítica y correcciones (14:36–14:47), commit dedaffb
+
+Un subagente hizo una revisión de solo lectura contra la guía y el prompt. Se corrigieron estos hallazgos:
+
+| Hallazgo | Corrección | Verificación |
+|---|---|---|
+| La API se conectaba como superusuario | `sql/07_roles.sh`: rol `prestamos_api` sin superusuario, solo SELECT en la bitácora; triggers con SECURITY DEFINER; `usuario_bd` = session_user | acceptance §7b: `rolsuper=f`, `DELETE FROM evento_prestamo` → permission denied |
+| Un INSERT de un préstamo ya cerrado no registraba DEVOLUCION | `trgfn_registrar_apertura` registra también la DEVOLUCION | acceptance §7b: `eventos:APERTURA,DEVOLUCION` |
+| `vencido` (marca de tiempo) no concordaba con `dias_atraso` (días) | `vencido = fn_dias_atraso(...) > 0` | acceptance §7b |
+| IDs fuera del rango INTEGER daban 500 | validación `ge=1, le=2147483647` → 422 | acceptance §7b |
+| `pg_isready` por socket podía dar «listo» durante el seed | `pg_isready -h 127.0.0.1` | `up --wait` |
+| Cambiar `.env` con un volumen existente rompe la app | advertencia en README y `.env.example`; la prueba lee las credenciales del entorno | revisión |
+| La bitácora guarda valores derivados (pregunta de 3FN) | se documenta como instantánea de auditoría (informe §2, guion, comentario en SQL) | revisión |
+| Evidencia anotada a mano | el script registra el directorio y si el árbol git estaba limpio; se retiró el archivo anotado | ver abajo |
+
+| Comprobación | Comando | Resultado observado |
+|---|---|---|
+| **Aceptación desde un clon limpio** | `git clone --branch claude/proyecto-final-prestamos …` + `python tests/acceptance.py` | **43/43 OK en 36 s**, commit dedaffb, `arbol_git=LIMPIO`. Informe: `tests/resultados/aceptacion_20261130144311.md` |
+| Demo con el rol nuevo | `scripts\demo.ps1` | 201/201/409/200/200/409 en 0,6 s de máquina. Salida: `tests/resultados/demo_20261130144420.txt` |
+| Documentos | `build_docs.py` | 5 páginas, 13 diapositivas |
+
+Sin corregir, por decisión explícita: el PUT conserva `fecha_adquisicion` si se omite (está documentado en la ruta), y no hay un CHECK de fecha de adquisición futura (CURRENT_DATE no es inmutable en un CHECK).
+
 ## Matriz requisito → archivo → prueba → estado
 
 | Requisito (guía / prompt) | Archivo | Prueba | Estado |
@@ -45,7 +68,7 @@ Bitácora de hitos: comando, resultado observado, bloqueo y siguiente acción. Z
 | Problema definido | docs/informe.pdf §1, docs/contenido.py | revisión visual | Cumplido |
 | ER/relacional ≥ 6 tablas en 3FN | sql/01_schema.sql, docs/diagrama_er.png | acceptance §3 «6 tablas» | Cumplido |
 | PK, FK, claves alternativas, nulabilidad y consistencia temporal | sql/01_schema.sql; diccionario en informe §3 | catálogo exportado (`docs/catalogo_bd.json`) | Cumplido |
-| Un préstamo abierto por equipo (también en concurrencia) | `ux_prestamo_equipo_abierto` + `FOR UPDATE` | acceptance §6 y §8: 2×3 rondas y 10 simultáneas, INSERT directo rechazado | Cumplido |
+| Un préstamo abierto por equipo (también en concurrencia) | `ux_prestamo_equipo_abierto` + `FOR UPDATE` | acceptance §6 y §8: 3 rondas de 2 solicitudes y 10 simultáneas; INSERT directo rechazado | Cumplido |
 | App + BD en Compose, red, volumen; solo app publica puerto; db como host | docker-compose.yml | acceptance §1 y §9 | Cumplido |
 | Espera a PostgreSQL | healthcheck db + `depends_on: service_healthy` + `wait_for_db()` | `up --wait` | Cumplido |
 | ≥ 2 funciones de negocio | sql/02_functions.sql | acceptance §3 y §6 (fecha de corte) | Cumplido |
@@ -56,7 +79,8 @@ Bitácora de hitos: comando, resultado observado, bloqueo y siguiente acción. Z
 | API REST con CRUD que consume la lógica de la BD | app/src/main.py | acceptance §5–§7 | Cumplido |
 | Códigos coherentes (404, 409, 422) | app/src/main.py `SQLSTATE_HTTP` | acceptance §5–§7 | Cumplido |
 | Persistencia tras recrear contenedores | volumen pgdata | acceptance §9 | Cumplido |
-| Repetición desde un clon limpio de la rama | tests/resultados/aceptacion_20261130143306.md | 38/38 | Cumplido (en local) |
+| Repetición desde un clon limpio de la rama | tests/resultados/aceptacion_20261130144311.md | 43/43, árbol limpio | Cumplido (en local) |
+| Mínimo privilegio y auditoría protegida | sql/07_roles.sh | acceptance §7b | Cumplido |
 | README con clon, rama, requisitos, credenciales, arranque, API, pruebas y apagado | README.md | revisión | Cumplido |
 | Informe ≤ 5 páginas | docs/informe.pdf | conteo de páginas 5 + revisión visual | Cumplido |
 | Presentación | docs/presentacion.pptx | abierta en PowerPoint, 13 diapositivas | Cumplido |
@@ -67,5 +91,4 @@ Bitácora de hitos: comando, resultado observado, bloqueo y siguiente acción. Z
 ## Siguientes acciones
 
 1. Iniciar sesión en GitHub, crear el repo privado, hacer `git push -u origin claude/proyecto-final-prestamos` y comprobarlo con `git ls-remote`.
-2. Aplicar las correcciones de la revisión crítica final, si las hay.
-3. Que el equipo complete los nombres, mida los tiempos orales, dé acceso al docente y ensaye en el computador del aula.
+2. Que el equipo complete los nombres, mida los tiempos orales, dé acceso al docente y ensaye en el computador del aula.
