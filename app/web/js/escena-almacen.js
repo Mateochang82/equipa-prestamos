@@ -23,7 +23,7 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
   const calidad = nivelCalidad(gl);
   const renderer = crearRenderer(THREE, canvas, gl, calidad);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x0a1322, 14, 30);
+  scene.fog = new THREE.Fog(0x0f1719, 14, 30);   // se ajusta a la distancia de la cámara en cada cuadro
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
   const desechables = [];
   const keep = (x) => { desechables.push(x); return x; };
@@ -42,8 +42,8 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
   raiz.add(piso);
 
   // Materiales compartidos
-  const metal = keep(new THREE.MeshPhysicalMaterial({ color: 0x5a6679, metalness: 0.9, roughness: 0.35, envMapIntensity: 0.9 }));
-  const tabla = keep(new THREE.MeshPhysicalMaterial({ color: 0x243651, metalness: 0.4, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3 }));
+  const metal = keep(new THREE.MeshStandardMaterial({ color: 0x587177, metalness: 0.55, roughness: 0.42 }));
+  const tabla = keep(new THREE.MeshStandardMaterial({ color: 0x93adb1, metalness: 0.6, roughness: 0.38 }));
   const lenteMat = keep(new THREE.MeshPhysicalMaterial({ color: 0x0b1018, metalness: 0.6, roughness: 0.15, clearcoat: 1 }));
   const geoCache = new Map();
   const geo = (k, fn) => { if (!geoCache.has(k)) geoCache.set(k, keep(fn())); return geoCache.get(k); };
@@ -52,9 +52,11 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
   let items = [];       // {mesh, eq, estado, base, delay}
   let filtro = null;    // Set de estados visibles o null
   let hover = null;
-  let estanteriasAncho = 12.5;
+  let estanteriasAncho = 12.5, estanteriasFondo = 2.9;
 
+  let listaActual = equipos, catsActual = categorias, ultimaCols = 0;
   function construirInventario(lista, cats) {
+    listaActual = lista; catsActual = cats;
     raiz.remove(estantes);
     estantes.traverse((o) => { if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } });
     estantes = new THREE.Group(); raiz.add(estantes);
@@ -62,14 +64,21 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
     items = [];
     const usadas = cats.filter((c) => lista.some((e) => e.id_categoria === c.id_categoria));
     const n = usadas.length;
-    const sep = 2.5;
-    estanteriasAncho = n * sep;
+    const sep = 2.5, sepZ = 2.9;
+    // Cuadrícula según la proporción del visor: 2 columnas en celular, 3 en tableta, todas en escritorio.
+    const r0 = box.getBoundingClientRect();
+    const asp = r0.width / Math.max(1, r0.height);
+    const cols = Math.min(n, asp < 1 ? 2 : 3);   // 3 + 2 en escritorio: estanterías más grandes en pantalla
+    const filas = Math.ceil(n / cols);
+    estanteriasAncho = cols * sep; estanteriasFondo = filas * sepZ; ultimaCols = cols;
     usadas.forEach((cat, i) => {
-      const x = (i - (n - 1) / 2) * sep;
-      const z = -Math.abs(i - (n - 1) / 2) * 0.55;   // ligera curva hacia el visitante
+      const c = i % cols, f = Math.floor(i / cols);
+      const enFila = Math.min(cols, n - f * cols);
+      const x = (c - (enFila - 1) / 2) * sep;
+      const z = (f - (filas - 1) / 2) * -sepZ - (filas === 1 ? Math.abs(c - (enFila - 1) / 2) * 0.55 : 0);
       const unidad = new THREE.Group();
       unidad.position.set(x, 0, z);
-      unidad.rotation.y = -(i - (n - 1) / 2) * 0.12;
+      unidad.rotation.y = filas === 1 ? -(c - (enFila - 1) / 2) * 0.12 : 0;
       estantes.add(unidad);
       const eqs = lista.filter((e) => e.id_categoria === cat.id_categoria);
       const porNivel = 3;
@@ -130,7 +139,7 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
   }
 
   // ---------------------------------------------------------------- cámara y control
-  const orbita = { yaw: 0.0, pitch: 0.42, dist: 11, tYaw: -0.35, tPitch: 0.42, tDist: 11 };
+  const orbita = { yaw: 0.0, pitch: 0.48, dist: 11, tYaw: -0.3, tPitch: 0.48, tDist: 11 };
   let ancho = 0, alto = 0;
   function redimensionar() {
     const b = box.getBoundingClientRect();
@@ -138,11 +147,18 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
     ancho = Math.round(b.width); alto = Math.round(b.height);
     renderer.setSize(ancho, alto, false);
     camera.aspect = ancho / alto;
-    // Encuadre: todas las estanterías caben a lo ancho (≈ 13 unidades) sin importar la proporción.
-    const anchoEscena = Math.max(6, estanteriasAncho + 1.2);
-    const fovH = 2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
-    const base = (anchoEscena / 2) / Math.tan(fovH / 2) + 2.4;
-    orbita.tDist = orbita.dist = Math.max(9, Math.min(26, base));
+    // Encuadre por ancho y por alto (estanterías ≈ 3 de alto + profundidad de las filas); se usa el mayor.
+    const anchoEscena = Math.max(5, estanteriasAncho + 0.8);
+    const altoEscena = 3.6 + estanteriasFondo * 0.45;
+    const fovV = (camera.fov * Math.PI) / 180;
+    const fovH = 2 * Math.atan(Math.tan(fovV / 2) * camera.aspect);
+    const dW = (anchoEscena / 2) / Math.tan(fovH / 2) + estanteriasFondo * 0.5;
+    const dH = (altoEscena / 2) / Math.tan(fovV / 2) + estanteriasFondo * 0.5;
+    const nCat = new Set(listaActual.map((e) => e.id_categoria)).size;
+    const asp = ancho / alto;
+    const quiere = Math.min(nCat, asp < 1 ? 2 : 3);
+    if (quiere !== ultimaCols && items.length) construirInventario(listaActual, catsActual);
+    orbita.tDist = orbita.dist = Math.max(7, Math.min(24, Math.max(dW, dH) * 0.88));
     camera.updateProjectionMatrix();
     despertar(true);
   }
@@ -213,7 +229,8 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
     orbita.yaw += (orbita.tYaw - orbita.yaw) * k;
     orbita.pitch += (orbita.tPitch - orbita.pitch) * k;
     orbita.dist += (orbita.tDist - orbita.dist) * k;
-    const cy = 1.25;
+    const cy = 1.0;
+    scene.fog.near = orbita.dist * 0.9; scene.fog.far = orbita.dist + 16;
     camera.position.set(Math.sin(orbita.yaw) * Math.cos(orbita.pitch) * orbita.dist, cy + Math.sin(orbita.pitch) * orbita.dist, Math.cos(orbita.yaw) * Math.cos(orbita.pitch) * orbita.dist);
     camera.lookAt(0, cy, 0);
     let animando = false;
@@ -259,7 +276,7 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
     actualizar(lista, cats) { construirInventario(lista, cats); },
     filtrar(set) { filtro = set; aplicarFiltro(); },
     zoom(f) { orbita.tDist = Math.max(5, Math.min(28, orbita.tDist * f)); ultimoGesto = performance.now(); despertar(); },
-    recentrar() { orbita.tYaw = Math.round(orbita.tYaw / (Math.PI * 2)) * Math.PI * 2 - 0.35; orbita.tPitch = 0.42; redimensionar(); },
+    recentrar() { orbita.tYaw = Math.round(orbita.tYaw / (Math.PI * 2)) * Math.PI * 2 - 0.3; orbita.tPitch = 0.48; redimensionar(); },
     pausar(v) { pausado = v; despertar(true); },
     liberar() {
       if (raf) cancelAnimationFrame(raf); raf = 0;
@@ -276,9 +293,9 @@ function texturaPiso(THREE) {
   const s = 1024, c = document.createElement('canvas'); c.width = c.height = s;
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  grad.addColorStop(0, 'rgba(30,60,90,.85)'); grad.addColorStop(0.6, 'rgba(16,32,54,.6)'); grad.addColorStop(1, 'rgba(10,19,34,0)');
+  grad.addColorStop(0, 'rgba(34,56,64,.95)'); grad.addColorStop(0.6, 'rgba(20,35,42,.7)'); grad.addColorStop(1, 'rgba(15,23,25,0)');
   g.fillStyle = grad; g.fillRect(0, 0, s, s);
-  g.strokeStyle = 'rgba(95,208,200,.12)'; g.lineWidth = 2;
+  g.strokeStyle = 'rgba(158,230,206,.13)'; g.lineWidth = 2;
   for (let i = 0; i <= s; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, s); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(s, i); g.stroke(); }
   g.globalCompositeOperation = 'destination-in';
   const mask = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); mask.addColorStop(0, '#000'); mask.addColorStop(0.75, 'rgba(0,0,0,.6)'); mask.addColorStop(1, 'rgba(0,0,0,0)');
@@ -290,9 +307,9 @@ function texturaPiso(THREE) {
 function texturaRotulo(THREE, nombre, n) {
   const w = 512, h = 128, c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d');
-  g.fillStyle = 'rgba(10,19,34,.78)'; rr(g, 4, 14, w - 8, h - 28, 40); g.fill();
-  g.strokeStyle = 'rgba(95,208,200,.45)'; g.lineWidth = 3; rr(g, 4, 14, w - 8, h - 28, 40); g.stroke();
-  g.fillStyle = '#fff'; g.font = `700 44px ${FUENTE}`; g.textBaseline = 'middle'; g.textAlign = 'center';
+  g.fillStyle = 'rgba(15,23,25,.85)'; rr(g, 4, 14, w - 8, h - 28, 14); g.fill();
+  g.strokeStyle = 'rgba(158,230,206,.6)'; g.lineWidth = 3; rr(g, 4, 14, w - 8, h - 28, 14); g.stroke();
+  g.fillStyle = '#eef5f1'; g.font = `600 50px ${FUENTE}`; g.textBaseline = 'middle'; g.textAlign = 'center';
   g.fillText(`${nombre} · ${n}`, w / 2, h / 2 + 2);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;

@@ -13,12 +13,12 @@ export function render(root, { params }) {
   root.innerHTML = `
     <div class="grid-2">
       <section class="card panel" aria-labelledby="t-ev">
-        <div class="panel-head"><div><h3 id="t-ev">Bitácora de eventos</h3><p>evento_prestamo · escrita por trg_prestamo_apertura y trg_prestamo_devolucion</p></div>
+        <div class="panel-head"><div><h3 id="t-ev">Bitácora de eventos</h3><p>Escrita automáticamente por la base de datos en cada préstamo y devolución</p></div>
           <div class="segmented" role="group" aria-label="Tipo" data-tipo><button type="button" data-t="todos" aria-pressed="true">Todos</button><button type="button" data-t="APERTURA" aria-pressed="false">Aperturas</button><button type="button" data-t="DEVOLUCION" aria-pressed="false">Devoluciones</button></div></div>
         <div data-eventos><div class="skeleton"></div></div>
       </section>
       <section class="card panel" aria-labelledby="t-corte">
-        <div class="panel-head"><div><h3 id="t-corte">Atraso a una fecha de corte</h3><p>GET /prestamos/{id}?fecha_corte= · fn_dias_atraso</p></div></div>
+        <div class="panel-head"><div><h3 id="t-corte">Atraso a una fecha de corte</h3><p>Los días de atraso de un préstamo a la fecha que elijas</p></div></div>
         <form class="form" data-corte novalidate>
           <div class="form-row">
             <div class="field"><label for="c-id">Préstamo</label><select id="c-id" class="select" data-c-id></select></div>

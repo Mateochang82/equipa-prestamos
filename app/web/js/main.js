@@ -18,7 +18,7 @@ const zonaInicio = $('[data-zone="inicio"]');
 const zonaConsola = $('[data-zone="consola"]');
 let viewEl = $('[data-view]');
 let limpiarVista = null;
-let escenaPortatil = null;
+let portada = null;
 let rutaActual = '';
 let primeraRuta = true;   // la primera vista se pinta sin transición
 const cambiar = (fn) => { if (primeraRuta) { primeraRuta = false; fn(); } else transicion(fn); };
@@ -45,14 +45,13 @@ function mostrarInicio() {
   cambiar(() => { zonaConsola.hidden = true; zonaInicio.hidden = false; });
   document.title = 'Equipa · Préstamos de equipos para campus';
   window.scrollTo(0, 0);
-  if (!escenaPortatil) {
-    import('./escena-portatil.js').then((m) => { escenaPortatil = m.iniciarPortatil(); }).catch(() => {});
-  } else escenaPortatil.reanudar();
+  if (!portada) import('./portada.js').then((m) => { portada = m.iniciarPortada(); }).catch((e) => console.error(e));
+  else portada.reanudar();
 }
 
 async function mostrarConsola(vista, params) {
   const def = VISTAS[vista];
-  if (escenaPortatil) escenaPortatil.suspender();
+  if (portada) portada.suspender();
   if (limpiarVista) { limpiarVista(); limpiarVista = null; }
   let mod;
   try { mod = await def.cargar(); } catch (e) { console.error(e); return; }
@@ -71,8 +70,6 @@ async function mostrarConsola(vista, params) {
     viewEl.classList.add('view-enter');
   });
   document.title = `${def.titulo} · Equipa`;
-  $('[data-sidebar]').classList.remove('is-open');
-  $('[data-menu]').setAttribute('aria-expanded', 'false');
   window.scrollTo(0, 0);
   if (document.activeElement && document.activeElement !== document.body && !zonaConsola.contains(document.activeElement)) $('[data-title]').focus({ preventScroll: true });
 }
@@ -90,11 +87,6 @@ document.addEventListener('click', (e) => {
   target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 });
 
-// Barra superior de la portada: se vuelve sólida al bajar.
-const topnav = $('[data-topnav]');
-const onScroll = () => topnav.classList.toggle('is-solid', window.scrollY > 24);
-window.addEventListener('scroll', onScroll, { passive: true });
-onScroll();
 
 // ------------------------------------------------------------------ datos en vivo
 function pintarVivo() {
@@ -104,14 +96,13 @@ function pintarVivo() {
     set('nota', 'Sin conexión con la base de datos. Revisa que los contenedores estén arriba.');
   } else if (store.cargadoEn) {
     set('disponibles', k.disponibles); set('activos', k.activos); set('vencidos', k.vencidos);
-    set('badge-total', k.total); set('badge-vencidos', k.vencidos);
     set('nota', `Datos en vivo desde PostgreSQL · actualizado a las ${hora(store.cargadoEn)}`);
   }
   // Estado del servicio en la barra lateral
   const st = $('[data-status]');
   const ok = Boolean(store.salud && store.salud.status === 'ok' && !store.error);
   st.classList.toggle('is-down', !ok);
-  $('[data-status-text]').textContent = ok ? 'API y base de datos en línea' : 'Sin conexión con la API';
+  $('[data-status-text]').textContent = ok ? 'Base de datos en línea' : 'Sin conexión con la API';
   $('[data-status-detail]').textContent = ok ? `${store.salud.version} · ${store.salud.tablas} tablas · ${store.salud.vistas} vistas` : 'docker compose up -d --wait';
   const badge = $('[data-count="vencidos"]');
   badge.hidden = !k.vencidos; badge.textContent = k.vencidos;
@@ -123,13 +114,6 @@ $('[data-refresh]').addEventListener('click', () => refresh());
 setInterval(() => { if (!document.hidden) refresh(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
-// ------------------------------------------------------------------ menú móvil
-$('[data-menu]').addEventListener('click', (e) => {
-  const sb = $('[data-sidebar]');
-  const open = !sb.classList.contains('is-open');
-  sb.classList.toggle('is-open', open);
-  e.currentTarget.setAttribute('aria-expanded', String(open));
-});
 
 // ------------------------------------------------------------------ paleta de comandos (Ctrl+K)
 let paleta = null;

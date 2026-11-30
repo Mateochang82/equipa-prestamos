@@ -38,9 +38,9 @@ function vigilar(page, errores) {
 
 async function esperarEscena(page, sel, ms = 15000) {
   try {
-    await page.waitForFunction((s) => { const n = document.querySelector(s); return n && (n.classList.contains('is-live') || ['fallback', 'static'].includes(n.dataset.state)); }, sel, { timeout: ms });
+    await page.waitForFunction((s) => { const n = document.querySelector(s); return n && (n.classList.contains('is-live') || n.classList.contains('is-ready') || ['fallback', 'static'].includes(n.dataset.state)); }, sel, { timeout: ms });
   } catch { /* se informa abajo */ }
-  return page.evaluate((s) => { const n = document.querySelector(s); return n ? { live: n.classList.contains('is-live'), state: n.dataset.state || '', escena: n.escena || null } : null; }, sel);
+  return page.evaluate((s) => { const n = document.querySelector(s); return n ? { live: n.classList.contains('is-live') || n.classList.contains('is-ready'), state: n.dataset.state || (n.classList.contains('is-3d') ? '3d' : 'poster'), escena: n.escena || null } : null; }, sel);
 }
 
 (async () => {
@@ -55,8 +55,8 @@ async function esperarEscena(page, sel, ms = 15000) {
     vigilar(page, errores);
     await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => /\d/.test(document.querySelector('[data-live="disponibles"]').textContent));
-    const esc = await esperarEscena(page, '[data-stage]');
-    check(`${a.n}px · portada: escena 3D`, esc && (esc.live || esc.state === 'fallback'), JSON.stringify(esc && { live: esc.live, state: esc.state, nivel: esc.escena && esc.escena.nivel, ms: esc.escena && esc.escena.msPorCuadro }));
+    const esc = await esperarEscena(page, '#escenario');
+    check(`${a.n}px · portada: maqueta 3D del circuito`, esc && esc.live, JSON.stringify(esc && { live: esc.live, ms: esc.escena && esc.escena.msPorCuadro, llamadas: esc.escena && esc.escena.llamadas, fijado: esc.escena && esc.escena.pinned }));
     await page.waitForTimeout(1600);
     await page.screenshot({ path: path.join(OUT, `${a.n}-01-portada.png`) });
     const anchoDoc = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -64,6 +64,16 @@ async function esperarEscena(page, sel, ms = 15000) {
     await page.evaluate(() => document.querySelectorAll('.reveal').forEach((n) => n.classList.add('is-in')));
     await page.waitForTimeout(700);
     await page.screenshot({ path: path.join(OUT, `${a.n}-02-portada-completa.png`), fullPage: true });
+    await page.evaluate(() => document.querySelector('#recorrido').scrollIntoView({ behavior: 'instant' }));
+    await page.evaluate(() => window.scrollBy(0, window.innerHeight * 2.2));
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: path.join(OUT, `${a.n}-02b-recorrido.png`) });
+    for (const sel of ['#consola', '#pruebalo']) {
+      await page.evaluate((q) => document.querySelector(q).scrollIntoView({ behavior: 'instant' }), sel);
+      if (sel === '#pruebalo') { await page.click('[data-lab-run]'); await page.waitForTimeout(1300); }
+      else await page.waitForTimeout(600);
+      await page.screenshot({ path: path.join(OUT, `${a.n}-02${sel === '#consola' ? 'c-consola' : 'd-laboratorio'}.png`) });
+    }
     for (const [i, v] of VISTAS.entries()) {
       await page.goto(`${BASE}/#/${v}`);
       await page.waitForFunction(() => !document.querySelector('[data-zone="consola"]').hidden);
@@ -83,8 +93,11 @@ async function esperarEscena(page, sel, ms = 15000) {
     const page = await ctx.newPage();
     await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
-    const st = await page.evaluate(() => ({ state: document.querySelector('[data-stage]').dataset.state, canvas: Boolean(document.querySelector('[data-stage] canvas')), boton: !document.querySelector('[data-motion-toggle]').hidden, reveal: [...document.querySelectorAll('.reveal')].every((n) => getComputedStyle(n).opacity === '1') }));
-    check('Movimiento reducido: imagen estática, sin canvas ni botón de pausa, contenido visible', st.state === 'static' && !st.canvas && !st.boton && st.reveal, JSON.stringify(st));
+    await page.waitForTimeout(1500);
+    const st = await page.evaluate(() => { const n = document.querySelector('#escenario'); const e = n.escena; return { fijado: n.classList.contains('is-pinned'), cuadros: e ? e.cuadros : null, panelesVisibles: document.querySelectorAll('[data-flow]:not([hidden])').length }; });
+    await page.waitForTimeout(1500);
+    const st2 = await page.evaluate(() => { const e = document.querySelector('#escenario').escena; return e ? e.cuadros : null; });
+    check('Movimiento reducido: maqueta quieta (sin bucle), recorrido sin fijar, contenido visible', !st.fijado && st.cuadros === st2 && st.panelesVisibles === 1, JSON.stringify({ ...st, cuadrosDespues: st2 }));
     await page.screenshot({ path: path.join(OUT, '1440-10-portada-movimiento-reducido.png') });
     await ctx.close();
   }

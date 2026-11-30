@@ -50,11 +50,11 @@ export function estadoEquipo(eq) {
 export function prestamoDe(idEquipo) { return store.activos.find((p) => p.id_equipo === idEquipo) || null; }
 
 export const ESTADOS = {
-  ok: { txt: 'Disponible', chip: 'chip-ok', color: 0x14a3a1, css: '#14a3a1' },
-  busy: { txt: 'Prestado', chip: 'chip-busy', color: 0xe8912d, css: '#e8912d' },
-  late: { txt: 'Con atraso', chip: 'chip-late', color: 0xe04848, css: '#e04848' },
-  mant: { txt: 'Mantenimiento', chip: 'chip-off', color: 0x7d8aa0, css: '#7d8aa0' },
-  baja: { txt: 'De baja', chip: 'chip-off', color: 0x3a4659, css: '#3a4659' },
+  ok: { txt: 'Disponible', chip: 'chip-ok', color: 0x7fd8b9, css: '#9ee6ce' },
+  busy: { txt: 'Prestado', chip: 'chip-busy', color: 0xffbe74, css: '#ffbe74' },
+  late: { txt: 'Con atraso', chip: 'chip-late', color: 0xed9b86, css: '#ed9b86' },
+  mant: { txt: 'Mantenimiento', chip: 'chip-off', color: 0x93adb1, css: '#93adb1' },
+  baja: { txt: 'De baja', chip: 'chip-off', color: 0x3d555c, css: '#3d555c' },
 };
 
 export function kpis() {

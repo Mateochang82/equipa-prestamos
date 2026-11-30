@@ -53,7 +53,7 @@ Opción principal: la web **Equipa** en http://localhost:8000. No usa CDN, así 
 
 | Paso | Dónde | Qué hacer | Qué decir | Lo que se ve |
 |---|---|---|---|---|
-| 1 | Portada (`#/`) | Mover el cursor sobre el portátil y bajar | La pantalla del portátil muestra lo que dice la base ahora mismo | Disponibles, activos y atrasos reales |
+| 1 | Portada (`#/`) | Bajar por «El recorrido» o pulsar **Reproducir recorrido** | Cada estación es una regla de la base; la pantalla del portátil de «En uso» muestra los datos reales | Seis pasos con su objeto SQL y la cifra en vivo |
 | 2 | Consola → Panel | Clic en **Abrir la consola** | Vistas y funciones: `vw_prestamos_activos`, `fn_dias_atraso` | Prioridades, indicadores y préstamos con atraso |
 | 3 | Almacén 3D | Arrastrar, pasar el cursor y filtrar «Con atraso» | Cada objeto es un equipo físico, coloreado por su estado | Ficha del equipo y pulso rojo en los atrasados |
 | 4 | Inventario | **Registrar equipo** con código `DEMO-<hora>` | CRUD sobre la tabla `equipo` | Tarjeta nueva, «Disponible» |

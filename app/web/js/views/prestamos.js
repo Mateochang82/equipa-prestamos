@@ -31,7 +31,7 @@ export function render(root, { params }) {
     </section>
 
     <section class="card panel" aria-labelledby="t-lista">
-      <div class="panel-head"><div><h3 id="t-lista">Préstamos activos</h3><p>Vista vw_prestamos_activos · días de atraso con fn_dias_atraso</p></div>
+      <div class="panel-head"><div><h3 id="t-lista">Préstamos activos</h3><p>Ordenados por días de atraso, calculados para hoy</p></div>
         <div class="segmented" role="group" aria-label="Filtro" data-filtro><button type="button" data-f="todos" aria-pressed="${filtro === 'todos'}">Todos</button><button type="button" data-f="vencidos" aria-pressed="${filtro === 'vencidos'}">Con atraso</button></div></div>
       <div data-activos></div>
     </section>`;

@@ -1,0 +1,15 @@
+sección como: como-funciona
+sección reglas: reglas
+sección arquitectura: arquitectura
+sección quien: t-quien
+Números ::before en .audience .step: ["\"0\" counter(step)","\"0\" counter(step)","\"0\" counter(step)"]
+Números ::before en .steps .step: ["\"0\" counter(step)","\"0\" counter(step)","\"0\" counter(step)"]
+Stage 1440: {"x":756.859375,"w":611.140625,"h":640,"overflow":"visible"}
+Tabla panel 1440: {"wrapClient":644,"tableScroll":711,"overflowX":"auto"}
+Historial select/fecha 1440: {"selectX":[1021.0625,1317.0625],"fechaX":[1208.03125,1381],"columna":[1021.0625,1194.03125]}
+Desborde horizontal 390 portada: 0
+Desborde horizontal 390 panel: 0
+Desborde horizontal 390 inventario: 0
+Desborde horizontal 390 historial: 0
+Desborde horizontal 390 sistema: 0
+Tabla panel 1024: {"wrapClient":665,"tableScroll":711}

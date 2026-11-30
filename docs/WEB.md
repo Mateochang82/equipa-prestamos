@@ -4,78 +4,80 @@ Actualizado el 30/11/2026. La web está en el repositorio (`app/web/`) y la sirv
 
 Abrir: <http://localhost:8000/> (portada) · <http://localhost:8000/#/panel> (consola).
 
-## Encargo y método
+## Encargo y referencia
 
-Se pidió una página profesional, vendible a otras instituciones, con 3D, movimiento e interacción. Debía usar lo ya construido (base de datos, API y reglas) y tomar como referencia de calidad el rediseño 3D del piloto web de Infectólogos (`SEMINARIO/INFECTOLOGOS/docs/piloto/REDISENO_VISUAL.md`).
+Se pidió una página profesional, vendible a otras instituciones, con 3D, movimiento e interacción. Debía usar lo ya construido (base de datos, API y reglas) y **parecerse a ACM Systems**: la plataforma de operaciones del Seminario (`SEMINARIO/FERIA_OPERACIONES`). De ese proyecto se tomaron, adaptados al dominio de préstamos:
 
-Se siguió la oficina de *your IdeA* (`D:\Mateo\YOUR iDEa\docs\oficina\RUTAS.md`), en su ruta **Sistemas** combinada con la parte visual. No hay delegación real a los 15 agentes de la oficina en esta sesión, así que los roles se ejecutaron en orden:
-
-| Rol de la oficina | Guía leída | Resultado |
+| De ACM Systems | En Equipa | Archivo |
 |---|---|---|
-| Dirección / descubrimiento | `idea-oficina`, `RUTAS.md` | Encargo mixto: portada comercial y consola operativa sobre la misma API |
-| Arquitecto de sistemas | `idea-sistemas` | Respetar el stack (FastAPI + PostgreSQL); servir la web desde `app`; un endpoint nuevo de solo lectura |
-| Especialista en movimiento 3D | `web3d-integration-patterns`, `threejs-acabado` | Un objeto protagonista con HTML primero, scroll nativo, pausa fuera de pantalla, dos niveles de calidad, respaldo estático y liberación de recursos |
-| Crítico visual | `critico-visual.md`, `impeccable` | Revisión independiente: `docs/revisiones/critica-2026-11-30-equipa.md` |
-| Auditor de calidad | `CALIDAD-Y-ENTREGA` (criterios) | Recorrido con Playwright y prueba de aceptación ampliada |
+| Identidad: grafito `#0f1719`, menta `#9ee6ce`, ámbar `#ffbe74`, coral `#ed9b86`; IBM Plex Sans y Sans Condensed (OFL, servidas localmente) | La misma paleta y tipografía en la portada y en la consola | `css/app.css`, `fonts/` |
+| «El circuito de la operación»: maqueta 3D con seis estaciones sobre un riel, radios a un núcleo y una unidad que recorre el circuito | **«El circuito del préstamo»**. Las estaciones son Catálogo, Solicitud, Préstamo (lector y candado = `FOR UPDATE`), En uso (portátil con la **pantalla en vivo** y reloj del plazo), Devolución (buzón) y Bitácora (registros y sello). El núcleo es la base de datos y lleva la marca de Equipa. El portátil cambia de estado: disponible (contorno menta), prestado (ámbar), con atraso (coral), devuelto (menta) y registrado (tarjeta sellada) | `js/escena-circuito.js` |
+| Recorrido fijado con scroll nativo, selector de seis pasos, «Reproducir recorrido», clic en una estación | Igual. Cada paso muestra la **regla de la base** que lo sostiene y una cifra en vivo | `js/portada.js`, `index.html` |
+| «El mismo sistema, tres maneras de verlo» | «El mismo registro, tres maneras de verlo»: Almacén, Préstamos activos y Bitácora, **leídos en vivo de la API** (solo lectura) | `js/portada.js` |
+| Laboratorio con deslizadores | Laboratorio de concurrencia: 2–24 solicitudes simultáneas, de las que una se acepta y las demás reciben 409. Es un ejemplo en el navegador; la prueba real contra la base está en Consola → Sistema | `js/portada.js` |
+| Aplicación: barra grafito con pestañas subrayadas en menta, fondo papel menta, tira de estaciones con dibujos isométricos, «Qué necesita atención» y «Qué se recomienda» | Igual en el Panel, con los conteos reales (disponibles, prestados, con atraso, mantenimiento, de baja, eventos de hoy) | `js/views/panel.js` |
 
-## Dirección visual
+La escena 3D se adaptó del código de la maqueta de ACM Systems (`static/modulos/escena3d.js`), un proyecto del mismo estudio, sobre Three.js 0.180.0. Se cambiaron las estaciones, la unidad, el núcleo y la marca, y se agregó la pantalla en vivo.
 
-- **Marca del producto: Equipa**, «préstamos de equipos para campus». La paleta es la del informe y las diapositivas: azul noche `#0a1322`/`#1b2a41`, verde azulado `#0f7c80`/`#14a3a1` y ámbar `#e8912d`. El logotipo (estantes y un punto ámbar) es SVG propio. No se usan marcas ni logos de la universidad ni de terceros.
-- **Profundidad por capas**, como en la referencia: un bloque azul profundo con luz verde azulada y ámbar, superficies claras para leer y registrar, sombras teñidas de azul y radios de 10, 14, 18 y 24 px.
-- **Un objeto protagonista en la portada**: un portátil de aluminio construido en Three.js con geometría propia. Al cargar abre la tapa y se acomoda en unos 1,3 s, después sigue al cursor con un rango limitado y responde al desplazamiento. **Su pantalla muestra los datos reales de la base**: disponibles, préstamos activos, atrasos, barras por categoría y el préstamo con mayor atraso. Se repinta cada vez que la consola lee la API. Lo acompañan tres fichas flotantes con los colores de estado.
-- **Almacén 3D en la consola**: una estantería por categoría y un objeto por equipo físico, cuya forma depende de la categoría (portátil, tableta, cámara con lente, proyector, kit). El color indica el estado real: disponible, prestado, con atraso (con pulso), mantenimiento o baja.
-  - Arrastrar gira el almacén. La rueda y el gesto vertical siguen desplazando la página.
-  - Al pasar el cursor aparece una ficha; al hacer clic se abre el detalle del equipo.
-  - La leyenda filtra por estado.
-  - Los equipos entran con una caída escalonada.
-  - Debajo hay una lista equivalente que se navega con teclado.
-- **Movimiento corto y con propósito**:
-  - tarjetas con elevación e inclinación de hasta 3° y un brillo que sigue al cursor;
-  - botones que se reducen al 97 % al presionarlos;
-  - barra de carga solo si la espera supera 120 ms;
-  - entrada de bloques al hacer scroll;
-  - transición de vista (View Transition API) donde el navegador la admite;
-  - avisos con resorte.
+## Oficina de *your IdeA*
+
+Se siguió la oficina (`D:\Mateo\YOUR iDEa\docs\oficina\RUTAS.md`) en la ruta **Sistemas**, combinada con la parte visual. En esta sesión los agentes de la oficina no se pueden invocar directamente, así que los roles se ejecutaron en orden y la crítica visual se encargó a un subagente independiente con el rol `critico-visual`.
+
+| Rol | Guía | Resultado |
+|---|---|---|
+| Dirección y descubrimiento | `idea-oficina`, `RUTAS.md` | Encargo mixto: portada comercial y consola operativa sobre la misma API |
+| Arquitecto de sistemas | `idea-sistemas` | Respetar el stack, servir la web desde `app` y agregar dos lecturas: `GET /eventos/recientes` y conteos en `/health` |
+| Especialista en movimiento 3D | `web3d-integration-patterns`, `threejs-acabado` | Contenido HTML primero, scroll nativo, render solo cuando hace falta y pausa fuera de pantalla, regulador de calidad, póster de respaldo y liberación de recursos |
+| Crítico visual | `critico-visual.md`, `impeccable` | `docs/revisiones/critica-2026-11-30-equipa.md` (primera versión). Cómo se atendió: ver abajo |
+| Auditor de calidad | criterios de `CALIDAD-Y-ENTREGA` | Recorrido con Playwright y prueba de aceptación ampliada |
+
+### Hallazgos de la crítica y cómo se atendieron
+
+| Hallazgo | Estado |
+|---|---|
+| El almacén 3D se veía pequeño y con niebla en celular | Las estanterías se acomodan en cuadrícula según la proporción (2 columnas en celular, 3 + 2 en escritorio). El encuadre usa el ancho y el alto, y la niebla se ajusta a la distancia de la cámara |
+| El 3D de la portada se cortaba contra un borde invisible | Ya no aplica: la portada nueva es la maqueta de ACM sobre un escenario fijo a pantalla completa |
+| «Devolver» quedaba recortado en la tabla del panel y el selector del historial desbordaba | El panel ahora muestra una lista de atención con botones visibles; los campos tienen `width: 100%` y `min-width: 0` |
+| Las vistas operativas mostraban nombres internos de la base | Solo quedan en Sistema, en el recorrido de la portada (donde explican la regla) y en las ventanas de la consola |
+| «01» repetido en «Para quién» y otros detalles de la versión anterior | Ya no aplica: esas secciones se rediseñaron |
 
 ## Qué hace la consola (todo contra la API real)
 
-| Vista | Interacción | Objetos de la base que usa |
+| Vista | Interacción | Objetos de la base |
 |---|---|---|
-| Panel | Prioridades del día, indicadores, préstamos activos con «Devolver», anillo de disponibilidad, barras por categoría y actividad reciente | `vw_prestamos_activos`, `vw_catalogo_equipos`, `fn_dias_atraso`, bitácora |
-| Almacén 3D | Visor interactivo, filtros por estado, ficha al pasar, detalle al hacer clic | `vw_catalogo_equipos`, `vw_prestamos_activos` |
-| Inventario | CRUD completo: buscar, filtrar, tarjetas o tabla, registrar, editar y eliminar. Si el equipo tiene historial, la FK protege el borrado y se responde 409 | tabla `equipo`, `vw_catalogo_equipos` |
-| Préstamos | Asistente en tres pasos (estudiante activo → equipo disponible → plazo dentro del máximo de la categoría) y lista de activos con devolución | `sp_prestar_equipo`, `sp_devolver_equipo`, índice parcial (409) |
-| Historial | Bitácora filtrable y cálculo del atraso de un préstamo a cualquier fecha de corte | `trg_prestamo_apertura`, `trg_prestamo_devolucion`, `fn_dias_atraso` |
-| Sistema | Salud de la base, los ocho objetos y dónde se ven, y **prueba de concurrencia en vivo** (2, 5 o 10 solicitudes a la vez sobre un equipo; luego se devuelve el préstamo de prueba) | `sp_prestar_equipo`, índice `ux_prestamo_equipo_abierto` |
-| Paleta de comandos (Ctrl + K) | Buscar equipos por código, marca o modelo; navegar; registrar | — |
+| Panel | Tira de estaciones, qué necesita atención (con «Registrar devolución»), qué se recomienda, disponibilidad y actividad | `vw_prestamos_activos`, `vw_catalogo_equipos`, `fn_dias_atraso`, bitácora |
+| Almacén 3D | Girar arrastrando, ficha al pasar el cursor, detalle con un clic, filtros por estado y lista accesible equivalente | `vw_catalogo_equipos`, `vw_prestamos_activos` |
+| Inventario | CRUD completo, con tarjetas o tabla. Si el equipo tiene historial, la FK protege el borrado (409) | `equipo`, `vw_catalogo_equipos` |
+| Préstamos | Asistente estudiante → equipo disponible → plazo, y devolución | `sp_prestar_equipo`, `sp_devolver_equipo` |
+| Historial | Bitácora filtrable y atraso a una fecha de corte | triggers, `fn_dias_atraso` |
+| Sistema | Salud, los ocho objetos y la **prueba de concurrencia en vivo** contra la base | `sp_prestar_equipo`, `ux_prestamo_equipo_abierto` |
+| Ctrl + K | Buscar equipos y acciones | — |
 
 ## Decisiones técnicas
 
 | Decisión | Motivo | Archivo |
 |---|---|---|
-| JavaScript nativo (módulos ES), sin compilación | El repositorio y Docker no necesitan Node; la imagen sigue siendo `python:3.12-slim` | `app/web/js/` |
-| Three.js 0.180.0 local, con SHA-256 verificado | Debe funcionar sin internet en el aula; es la misma copia fijada del piloto de Infectólogos | `app/web/vendor/three-0.180.0/VERSION.md` |
-| CSP estricta (`script-src 'self'`, `style-src 'self'`, `connect-src 'self'`) | Sin estilos ni scripts en línea: las variables CSS se escriben con `style.setProperty` y los anchos de barras usan clases | `app/src/main.py` (`cabeceras_seguridad`) |
-| `Cache-Control: no-cache` en la web y la API; `immutable` en `/vendor/` | Una versión nueva se ve al recargar; la biblioteca se guarda en caché una semana | `app/src/main.py` |
-| `GET /eventos/recientes` | Actividad reciente para el panel y el historial (solo lectura, rol `prestamos_api`) | `app/src/main.py` |
-| Un responsable por propiedad animada | `ui.js` escribe `--rx`, `--ry`, `--mx` y `--my`; cada escena controla su canvas y `--glow-x`/`--glow-y`; CSS anima | `app/web/js/ui.js`, `escena-*.js` |
-| Dos niveles de calidad | *Completa* (densidad hasta 2) o *ligera* (≤ 4 núcleos, poca memoria, ancho ≤ 760 px o render por software: densidad 1,5 y menos segmentos) | `app/web/js/three-comun.js` |
-| Render bajo demanda | El render se detiene fuera de pantalla, con la pestaña oculta o en reposo con el movimiento pausado; al salir se liberan geometrías, materiales, texturas y contexto | `escena-portatil.js`, `escena-almacen.js` |
-| Respaldos | Imagen SVG del portátil desde el primer render; sin WebGL2 el almacén muestra un aviso y la lista equivalente | `index.html`, `views/almacen.js` |
-| Movimiento reducido | Portada estática sin canvas ni botón de pausa; animaciones de 1 ms; el almacén no gira solo | `app.css`, escenas |
-| Desarrollo en vivo | `docker-compose.dev.yml` monta `app/web` sin reconstruir la imagen; la entrega usa solo `docker-compose.yml` | `docker-compose.dev.yml` |
+| JavaScript nativo (módulos ES), sin compilación | La imagen sigue siendo `python:3.12-slim`, sin Node | `app/web/js/` |
+| Three.js 0.180.0 y fuentes IBM Plex locales | Debe funcionar sin internet en el aula | `vendor/three-0.180.0/VERSION.md`, `fonts/LICENCIA-IBM-Plex-OFL.txt` |
+| CSP estricta (`script-src 'self'`, `style-src 'self'`) | Sin estilos ni scripts en línea: las variables CSS se escriben con `style.setProperty` | `app/src/main.py` |
+| `Cache-Control: no-cache` en la web y `immutable` en `/vendor/` | Una versión nueva se ve al recargar | `app/src/main.py` |
+| La maqueta se carga después de `load` | El primer pintado es HTML con el póster SVG (`img/maqueta.svg`) | `js/portada.js` |
+| Regulador de calidad | Si el equipo no sostiene el ritmo, baja primero la densidad de píxeles y luego las sombras | `js/escena-circuito.js` |
+| Movimiento reducido | La maqueta se dibuja quieta (un cuadro por cambio), el recorrido no se fija y las animaciones CSS se anulan | `portada.js`, `app.css` |
+| Sin WebGL2, `?3d=0` o contexto perdido | Se mantienen el póster y el selector de pasos con sus fichas | `portada.js` |
 
 ## Verificación
 
 | Comprobación | Comando | Resultado |
 |---|---|---|
-| Recorrido en navegador (Chromium 1254 sin interfaz, GPU AMD Radeon 780M) | `node tests/web/recorrido.cjs` contra un proyecto Compose aislado (`prestamos_web`, puerto 8098) | Ver `tests/resultados/web_*.md` y `docs/web/capturas/` (1440, 1024 y 390 px) |
-| Aceptación ampliada (web servida por `app`, sin recursos externos, Three.js con su hash, `/eventos/recientes`) | `python tests/acceptance.py` | Ver `tests/resultados/aceptacion_*.md` |
-| Escena de la portada | `document.querySelector('[data-stage]').escena` en el navegador | 1440 px, nivel completo: 12 llamadas de dibujo, 2.254 triángulos, ≈1,1 ms de CPU por cuadro con el cursor; ≈3,1 s hasta el primer cuadro con la caché vacía (biblioteca + compilación de sombreadores). Mientras tanto se ve la imagen de respaldo |
+| Recorrido en navegador (Chromium 1254 sin interfaz, GPU AMD Radeon 780M) | `node tests/web/recorrido.cjs` contra un proyecto Compose aislado | Ver el último `tests/resultados/web_*.md` y `docs/web/capturas/` (1440, 1024 y 390 px) |
+| Aceptación (API, web servida por `app`, sin recursos externos, hash de Three.js) | `python tests/acceptance.py` | Ver el último `tests/resultados/aceptacion_*.md` |
+| Rendimiento de la maqueta | `document.querySelector('#escenario').escena` | 1440 × 900: unas 142 llamadas de dibujo, unos 17.800 triángulos, sombras activas y 2,6–2,9 ms de CPU por cuadro una vez estable |
 
 ## Pendiente de verificar
 
-- **Dispositivos reales.** El celular se probó con emulación de Chrome a 390 px y toque. Faltan un teléfono real, Safari y Firefox; Firefox no tiene transiciones de vista y navega sin ellas.
-- **Equipos modestos.** El nivel ligero solo se activó por ancho de pantalla; falta probarlo en un computador de pocos núcleos.
-- **Lector de pantalla.** No se probó. Los textos, botones y la lista del almacén son HTML accesible y el foco se ve, pero no se midió con una herramienta.
-- **Computador del aula.** Hay que ensayar allí: `docker compose up -d --build --wait` con internet antes de la clase y después la demo sin red.
+- Teléfono real, Safari y Firefox. El celular se probó con emulación de Chrome.
+- Un computador modesto, para comprobar que el regulador de calidad actúa.
+- Un lector de pantalla.
+- El computador del aula: antes de la clase, con internet, ejecutar `docker compose up -d --build --wait`; la demo después funciona sin red.
+- Un póster de respaldo renderizado desde la propia maqueta. Ahora es un SVG simplificado que se ve mientras carga el 3D o si no hay WebGL.

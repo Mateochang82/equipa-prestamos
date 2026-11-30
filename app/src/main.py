@@ -140,7 +140,9 @@ def health():
                    (SELECT count(*) FROM information_schema.tables
                      WHERE table_schema='public' AND table_type='BASE TABLE') AS tablas,
                    (SELECT count(*) FROM information_schema.views WHERE table_schema='public') AS vistas,
-                   (SELECT count(*) FROM equipo) AS equipos
+                   (SELECT count(*) FROM equipo) AS equipos,
+                   (SELECT count(*) FROM estudiante WHERE activo) AS estudiantes_activos,
+                   (SELECT count(*) FROM evento_prestamo) AS eventos
         """).fetchone()
     return {"status": "ok", **row}
 
