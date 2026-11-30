@@ -58,8 +58,8 @@ DESCRIPCIONES = {
     "evento_prestamo.id_prestamo": "Préstamo al que pertenece el evento.",
     "evento_prestamo.tipo": "APERTURA o DEVOLUCION; UNIQUE(id_prestamo, tipo).",
     "evento_prestamo.fecha_evento": "Momento del hecho registrado.",
-    "evento_prestamo.detalle": "Texto generado por el trigger (plazo, días de atraso).",
-    "evento_prestamo.usuario_bd": "Rol de base de datos que ejecutó la operación.",
+    "evento_prestamo.detalle": "Instantánea de auditoría escrita por el trigger (plazo, días de atraso); no es la fuente de verdad.",
+    "evento_prestamo.usuario_bd": "Rol que inició la sesión (session_user): prestamos_api si vino de la API.",
 }
 
 TABLAS_ORDEN = ["programa", "estudiante", "categoria", "equipo", "prestamo", "evento_prestamo"]
@@ -79,7 +79,9 @@ NORMALIZACION = [
     ("3FN", "No hay dependencias transitivas. La facultad está en programa y no en estudiante. El plazo máximo "
             "está en categoria y no en equipo. Los datos del estudiante y del equipo no se copian en prestamo. "
             "fecha_limite es un hecho del préstamo que queda fijado al prestar y no cambia aunque luego cambie la "
-            "política de la categoría. La disponibilidad y la mora no se guardan, se calculan con funciones."),
+            "política de la categoría. La disponibilidad y la mora no se guardan, se calculan con funciones. "
+            "La bitácora evento_prestamo guarda a propósito una instantánea (fecha y detalle del momento) "
+            "como registro de auditoría inmutable; los valores vigentes siempre se derivan de prestamo."),
 ]
 
 OBJETOS = [
@@ -104,12 +106,12 @@ OBJETOS = [
      "Da al cliente un catálogo listo para usar sin repetir JOINs ni reglas en la API.",
      "GET /equipos, /equipos/{id}, /reportes/catalogo"),
     ("vw_prestamos_activos", "Vista multitabla",
-     "Une prestamo, estudiante, programa, equipo y categoria y añade los días de atraso y si está vencido.",
+     "Une prestamo, estudiante, programa, equipo y categoria y añade los días de atraso y vencido (= al menos 1 día de atraso).",
      "Es el reporte operativo de la sala de préstamos: quién tiene qué y desde cuándo está vencido.",
      "GET /prestamos/activos, /reportes/prestamos-activos"),
     ("trg_prestamo_apertura", "Trigger AFTER INSERT",
-     "Registra el evento APERTURA con el equipo, el estudiante y la fecha límite.",
-     "Auditoría que no depende de la aplicación: también se registra un INSERT hecho desde psql.",
+     "Registra el evento APERTURA (equipo, estudiante, fecha límite). Si el préstamo se inserta ya cerrado, registra también la DEVOLUCION.",
+     "Auditoría que no depende de la aplicación: también se registra un INSERT hecho desde psql. El rol de la API no puede modificar ni borrar la bitácora.",
      "GET /prestamos/{id}/eventos, /equipos/{id}/historial"),
     ("trg_prestamo_devolucion", "Trigger AFTER UPDATE",
      "Cuando fecha_devolucion pasa de NULL a un valor, registra el evento DEVOLUCION. Si se intenta cambiar una devolución ya registrada, la rechaza.",

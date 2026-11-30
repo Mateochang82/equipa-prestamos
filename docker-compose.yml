@@ -5,8 +5,10 @@ services:
     image: postgres:16.6-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-prestamos}
-      POSTGRES_USER: ${POSTGRES_USER:-prestamos_app}
+      POSTGRES_USER: ${POSTGRES_USER:-prestamos_app}          # dueño del esquema
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demo_cambiar}
+      API_DB_USER: ${API_DB_USER:-prestamos_api}              # rol de la API (sql/07_roles.sh)
+      API_DB_PASSWORD: ${API_DB_PASSWORD:-api_demo_cambiar}
       TZ: America/Bogota
       PGTZ: America/Bogota
     volumes:
@@ -14,7 +16,9 @@ services:
       - ./sql:/docker-entrypoint-initdb.d:ro
     networks: [backend]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      # Por TCP: durante la carga inicial el servidor temporal solo escucha por socket,
+      # así que db no se declara sana hasta que terminan los scripts sql/01…07.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 3s
       timeout: 3s
       retries: 30
@@ -26,8 +30,8 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: ${POSTGRES_DB:-prestamos}
-      DB_USER: ${POSTGRES_USER:-prestamos_app}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-demo_cambiar}
+      DB_USER: ${API_DB_USER:-prestamos_api}
+      DB_PASSWORD: ${API_DB_PASSWORD:-api_demo_cambiar}
       TZ: America/Bogota
     ports:
       - "${APP_PORT:-8000}:8000"

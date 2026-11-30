@@ -9,10 +9,10 @@ import os
 import time
 from contextlib import contextmanager
 from datetime import date
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException, Path, Query, Response
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
@@ -78,10 +78,16 @@ def one_or_404(row, what: str):
 
 
 # ---------------------------------------------------------------- modelos
+INT_MAX = 2147483647  # rango de INTEGER en PostgreSQL: fuera de él -> 422, no 500
+BodyId = Annotated[int, Field(ge=1, le=INT_MAX)]
+EquipoId = Annotated[int, Path(ge=1, le=INT_MAX)]
+PrestamoId = Annotated[int, Path(ge=1, le=INT_MAX)]
+
+
 class EquipoIn(BaseModel):
     codigo_inventario: str = Field(min_length=1, max_length=20)
     numero_serie: Optional[str] = Field(default=None, max_length=60)
-    id_categoria: int
+    id_categoria: BodyId
     marca: str = Field(min_length=1, max_length=60)
     modelo: str = Field(min_length=1, max_length=80)
     estado: Literal["ACTIVO", "MANTENIMIENTO", "BAJA"] = "ACTIVO"
@@ -89,9 +95,9 @@ class EquipoIn(BaseModel):
 
 
 class PrestamoIn(BaseModel):
-    id_estudiante: int
-    id_equipo: int
-    dias: Optional[int] = Field(default=None, ge=1)
+    id_estudiante: BodyId
+    id_equipo: BodyId
+    dias: Optional[int] = Field(default=None, ge=1, le=366)
     observacion: Optional[str] = Field(default=None, max_length=255)
 
 
@@ -145,7 +151,7 @@ def listar_equipos(disponible: Optional[bool] = None):
 
 
 @app.get("/equipos/{id_equipo}", tags=["equipos"])
-def obtener_equipo(id_equipo: int):
+def obtener_equipo(id_equipo: EquipoId):
     with tx() as conn:
         row = conn.execute("SELECT * FROM vw_catalogo_equipos WHERE id_equipo = %s",
                            (id_equipo,)).fetchone()
@@ -166,7 +172,8 @@ def crear_equipo(eq: EquipoIn):
 
 
 @app.put("/equipos/{id_equipo}", tags=["equipos"])
-def actualizar_equipo(id_equipo: int, eq: EquipoIn):
+def actualizar_equipo(id_equipo: EquipoId, eq: EquipoIn):
+    """Reemplazo del equipo. Si se omite fecha_adquisicion se conserva la registrada."""
     with tx() as conn:
         row = conn.execute("""
             UPDATE equipo SET codigo_inventario = %(codigo_inventario)s,
@@ -182,7 +189,7 @@ def actualizar_equipo(id_equipo: int, eq: EquipoIn):
 
 
 @app.delete("/equipos/{id_equipo}", status_code=204, tags=["equipos"])
-def eliminar_equipo(id_equipo: int):
+def eliminar_equipo(id_equipo: EquipoId):
     """Solo se borra un equipo sin historial: la FK ON DELETE RESTRICT protege los préstamos."""
     with tx(fk_conflict=True) as conn:
         row = conn.execute("DELETE FROM equipo WHERE id_equipo = %s RETURNING id_equipo",
@@ -192,7 +199,7 @@ def eliminar_equipo(id_equipo: int):
 
 
 @app.get("/equipos/{id_equipo}/historial", tags=["equipos"])
-def historial_equipo(id_equipo: int):
+def historial_equipo(id_equipo: EquipoId):
     """Préstamos del equipo con sus eventos (bitácora alimentada por triggers)."""
     with tx() as conn:
         one_or_404(conn.execute("SELECT 1 FROM equipo WHERE id_equipo = %s", (id_equipo,)).fetchone(),
@@ -238,7 +245,7 @@ def reporte_catalogo():
 
 
 @app.get("/prestamos/{id_prestamo}", tags=["préstamos"])
-def obtener_prestamo(id_prestamo: int, fecha_corte: Optional[date] = Query(default=None)):
+def obtener_prestamo(id_prestamo: PrestamoId, fecha_corte: Optional[date] = Query(default=None)):
     """Incluye fn_dias_atraso con la fecha de corte indicada (por defecto, hoy)."""
     with tx() as conn:
         row = conn.execute("""
@@ -250,7 +257,7 @@ def obtener_prestamo(id_prestamo: int, fecha_corte: Optional[date] = Query(defau
 
 
 @app.post("/prestamos/{id_prestamo}/devolucion", tags=["préstamos"])
-def devolver(id_prestamo: int, d: Optional[DevolucionIn] = None):
+def devolver(id_prestamo: PrestamoId, d: Optional[DevolucionIn] = None):
     """CALL sp_devolver_equipo; el trigger registra el evento DEVOLUCION una sola vez."""
     obs = d.observacion if d else None
     with tx() as conn:
@@ -260,7 +267,7 @@ def devolver(id_prestamo: int, d: Optional[DevolucionIn] = None):
 
 
 @app.get("/prestamos/{id_prestamo}/eventos", tags=["préstamos"])
-def eventos_prestamo(id_prestamo: int):
+def eventos_prestamo(id_prestamo: PrestamoId):
     with tx() as conn:
         one_or_404(conn.execute("SELECT 1 FROM prestamo WHERE id_prestamo = %s",
                                 (id_prestamo,)).fetchone(), f"Préstamo {id_prestamo}")

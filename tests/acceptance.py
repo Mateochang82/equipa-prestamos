@@ -47,8 +47,13 @@ def sh(*args, check=True, capture=True):
     return p
 
 
+PG_USER = os.getenv("POSTGRES_USER", "prestamos_app")
+PG_DB = os.getenv("POSTGRES_DB", "prestamos")
+API_USER = os.getenv("API_DB_USER", "prestamos_api")
+
+
 def psql(sql):
-    p = sh("exec", "-T", "db", "psql", "-U", "prestamos_app", "-d", "prestamos",
+    p = sh("exec", "-T", "db", "psql", "-U", PG_USER, "-d", PG_DB,
            "-v", "ON_ERROR_STOP=1", "-At", "-c", sql)
     return p.stdout.strip()
 
@@ -101,8 +106,11 @@ def main():
     branch = subprocess.run(["git", "branch", "--show-current"], cwd=ROOT, text=True,
                             capture_output=True).stdout.strip()
     log(f"# Prueba de aceptación · {dt.datetime.now().isoformat(timespec='seconds')}")
+    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, text=True,
+                           capture_output=True).stdout.strip()
     log(f"rama={branch} commit={commit} run_id={RUN_ID} host={platform.node()} "
         f"python={platform.python_version()}")
+    log(f"directorio={ROOT} arbol_git={'LIMPIO' if not dirty else 'CON CAMBIOS SIN COMMIT'}")
     log(subprocess.run(["docker", "version", "--format",
                         "docker client={{.Client.Version}} server={{.Server.Version}}"],
                        text=True, capture_output=True).stdout.strip())
@@ -222,12 +230,36 @@ def main():
     tras = counts()
     check("CALL dentro de BEGIN…ROLLBACK revierte préstamo y su evento", tras == antes,
           f"{[ln for ln in rb.splitlines() if ln.startswith('dentro:')]} antes={antes} después={tras}")
-    idx_err = sh("exec", "-T", "db", "psql", "-U", "prestamos_app", "-d", "prestamos", "-At", "-c",
+    idx_err = sh("exec", "-T", "db", "psql", "-U", PG_USER, "-d", PG_DB, "-At", "-c",
                  "BEGIN; UPDATE equipo SET estado='ACTIVO' WHERE id_equipo=3;"
                  " INSERT INTO prestamo (id_estudiante,id_equipo,fecha_limite) VALUES (1,3,now()+interval '1 day');"
                  " ROLLBACK;", check=False)
     check("INSERT directo de un 2.º préstamo abierto lo rechaza el índice único parcial",
           "ux_prestamo_equipo_abierto" in idx_err.stderr, idx_err.stderr.strip().splitlines()[0] if idx_err.stderr else "")
+
+    log("\n## 7b. Seguridad y auditoría")
+    rol = psql(f"SELECT rolsuper FROM pg_roles WHERE rolname = '{API_USER}'")
+    usr = psql(f"SELECT string_agg(DISTINCT usuario_bd, ',') FROM evento_prestamo WHERE id_prestamo = {pid}")
+    check("La API se conecta con un rol sin superusuario y queda en usuario_bd",
+          rol == "f" and usr == API_USER, f"rolsuper={rol} usuario_bd={usr}")
+    den = sh("exec", "-T", "-e", f"PGPASSWORD={os.getenv('API_DB_PASSWORD', 'api_demo_cambiar')}", "db",
+             "psql", "-h", "127.0.0.1", "-U", API_USER, "-d", PG_DB, "-At", "-c",
+             f"DELETE FROM evento_prestamo WHERE id_prestamo = {pid}", check=False)
+    check("El rol de la API no puede borrar la bitácora", "permission denied" in den.stderr,
+          den.stderr.strip().splitlines()[0] if den.stderr else den.stdout)
+    ins = psql("BEGIN; INSERT INTO prestamo (id_estudiante, id_equipo, fecha_prestamo, fecha_limite, fecha_devolucion)"
+               " VALUES (1, 7, now() - interval '3 days', now() - interval '1 day', now());"
+               " SELECT 'eventos:' || string_agg(tipo, ',' ORDER BY tipo) FROM evento_prestamo"
+               " WHERE id_prestamo = currval('prestamo_id_prestamo_seq'); ROLLBACK;")
+    linea = next((ln for ln in ins.splitlines() if ln.startswith("eventos:")), ins)
+    check("INSERT de un préstamo ya cerrado registra APERTURA y DEVOLUCION",
+          linea == "eventos:APERTURA,DEVOLUCION", linea)
+    st1, _ = http("POST", "/prestamos", {"id_estudiante": 1, "id_equipo": 3000000000})
+    st2, _ = http("POST", "/prestamos/3000000000/devolucion")
+    check("IDs fuera del rango INTEGER -> 422 (no 500)", (st1, st2) == (422, 422), (st1, st2))
+    st, act = http("GET", "/prestamos/activos")
+    check("vencido coincide con dias_atraso > 0 en todos los préstamos activos",
+          st == 200 and all(a["vencido"] == (a["dias_atraso"] > 0) for a in act), f"{len(act)} activos")
 
     log("\n## 8. Concurrencia: 2 solicitudes simultáneas sobre un equipo libre")
     for ronda in range(1, 4):

@@ -34,7 +34,7 @@ La duración prevista es una propuesta. La única medición real hasta ahora es 
 - Mostrar [arquitectura.png](arquitectura.png) y [docker-compose.yml](../docker-compose.yml).
 - El cliente solo habla con `app:8000`. `app` usa `DB_HOST=db` en la red `backend`, y `db` no publica su puerto.
 - Healthchecks: `pg_isready` en db y `GET /health` en app. Con `depends_on: service_healthy` la app espera a que la base esté lista.
-- Los scripts `sql/01…06` se cargan en `docker-entrypoint-initdb.d`. El volumen `pgdata` da la persistencia.
+- Los scripts `sql/01…07` se cargan en `docker-entrypoint-initdb.d`. El volumen `pgdata` da la persistencia.
 - Respuesta real para mostrar: `GET /health` → `{"status":"ok","version":"PostgreSQL 16.6","tablas":6,"vistas":2}`.
 
 ## 4. Lógica en la base de datos · Ponente 4 · 4 min
@@ -83,9 +83,13 @@ Plan de contingencia si Docker no arranca en el aula: mostrar la evidencia guard
 
 **¿Por qué está en 3FN?** No hay atributos multivaluados ni grupos repetidos (1FN). Todas las PK son simples, así que no hay dependencias parciales (2FN). Ningún atributo no clave depende de otro no clave: la facultad está en programa, el plazo en categoria y la disponibilidad y la mora se calculan (3FN). `fecha_limite` se guarda en préstamo porque es el plazo pactado en ese momento, no una copia del plazo de la categoría.
 
+**Pero la bitácora repite fechas y días de atraso, ¿eso no rompe la 3FN?** `evento_prestamo` es una bitácora de auditoría. Su `detalle` y su `fecha_evento` son a propósito una instantánea de lo que pasó en ese momento, y no se actualizan. No es la fuente de verdad: la mora vigente siempre se calcula desde `prestamo` con `fn_dias_atraso`.
+
+**¿La API entra como superusuario?** No. `sql/07_roles.sh` crea `prestamos_api`, un rol sin superusuario. Puede escribir equipos y préstamos, pero en la bitácora solo puede leer. Los triggers escriben los eventos con `SECURITY DEFINER`. La prueba de aceptación verifica que `DELETE FROM evento_prestamo` con ese rol da «permission denied».
+
 **¿Qué pasa si dos personas prestan el mismo equipo a la vez?** `sp_prestar_equipo` bloquea la fila del equipo con `SELECT … FOR UPDATE`. La segunda transacción espera, ve el préstamo abierto y recibe 409. Además, el índice único parcial `ux_prestamo_equipo_abierto` impide un segundo préstamo abierto aunque alguien inserte directo. Prueba real: con 10 solicitudes simultáneas hubo una respuesta 201, nueve 409 y un solo préstamo abierto.
 
-**¿Por qué procedimientos y además triggers?** El procedimiento es la operación de negocio que se invoca explícitamente: valida, bloquea, inserta y devuelve un resultado. El trigger es la reacción automática que no se puede saltar: registra la auditoría aunque el cambio no venga de la API. Por eso el evento existe incluso con un INSERT manual.
+**¿Por qué procedimientos y además triggers?** El procedimiento es la operación de negocio que se invoca explícitamente: valida, bloquea, inserta y devuelve un resultado. El trigger es la reacción automática: registra la auditoría aunque el cambio no venga de la API. Por eso el evento existe incluso con un INSERT manual, y un INSERT de un préstamo ya cerrado deja tanto la APERTURA como la DEVOLUCION. El dueño del esquema (un superusuario) sí podría desactivar triggers o borrar filas. Eso se controla con roles, no con triggers.
 
 **¿Cómo funciona el rollback?** Cada petición HTTP es una transacción. psycopg hace COMMIT si termina bien y ROLLBACK si hay error. Los procedimientos no hacen COMMIT interno, así que el préstamo y su evento se confirman o se revierten juntos. Prueba: `BEGIN; CALL sp_prestar_equipo(...); ROLLBACK;` deja los conteos de préstamos y eventos iguales. Las solicitudes rechazadas (404/422) tampoco cambian nada.
 

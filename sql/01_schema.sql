@@ -80,6 +80,6 @@ CREATE TABLE evento_prestamo (
     tipo         VARCHAR(12)  NOT NULL CHECK (tipo IN ('APERTURA', 'DEVOLUCION')),
     fecha_evento TIMESTAMPTZ  NOT NULL DEFAULT now(),
     detalle      VARCHAR(255),
-    usuario_bd   VARCHAR(63)  NOT NULL DEFAULT current_user,
+    usuario_bd   VARCHAR(63)  NOT NULL DEFAULT session_user,  -- rol que inició la sesión
     CONSTRAINT uq_evento_unico_por_tipo UNIQUE (id_prestamo, tipo)   -- cada evento ocurre una sola vez
 );

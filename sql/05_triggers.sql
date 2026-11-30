@@ -3,7 +3,14 @@
 -- (las funciones auxiliares de trigger no cuentan como funciones de negocio)
 -- =====================================================================
 
+-- Nota de diseño: evento_prestamo es una BITÁCORA DE AUDITORÍA. Su columna
+-- «detalle» guarda a propósito una instantánea legible del momento (plazo, días
+-- de atraso). No es la fuente de verdad: los valores vigentes se calculan siempre
+-- desde prestamo con fn_dias_atraso / fn_equipo_disponible.
+
 -- T1. Auditoría de apertura: todo préstamo nuevo deja un evento APERTURA.
+--     Si el préstamo se inserta ya cerrado (carga histórica), también deja la
+--     DEVOLUCION, para que ninguna devolución quede sin registrar.
 CREATE OR REPLACE FUNCTION trgfn_registrar_apertura()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -12,6 +19,12 @@ BEGIN
             format('Equipo %s prestado a estudiante %s; límite %s',
                    NEW.id_equipo, NEW.id_estudiante,
                    to_char(NEW.fecha_limite, 'YYYY-MM-DD HH24:MI')));
+    IF NEW.fecha_devolucion IS NOT NULL THEN
+        INSERT INTO evento_prestamo (id_prestamo, tipo, fecha_evento, detalle)
+        VALUES (NEW.id_prestamo, 'DEVOLUCION', NEW.fecha_devolucion,
+                format('Devuelto con %s día(s) de atraso (registrado al insertar)',
+                       fn_dias_atraso(NEW.id_prestamo, NEW.fecha_devolucion::date)));
+    END IF;
     RETURN NULL;
 END;
 $$;

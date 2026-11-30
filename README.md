@@ -23,6 +23,7 @@ sql/03_procedures.sql     sp_prestar_equipo, sp_devolver_equipo (CREATE PROCEDUR
 sql/04_views.sql          vw_catalogo_equipos, vw_prestamos_activos
 sql/05_triggers.sql       trg_prestamo_apertura, trg_prestamo_devolucion
 sql/06_seed.sql           datos ficticios de demostración
+sql/07_roles.sh           rol prestamos_api de la API (mínimo privilegio, no puede borrar la auditoría)
 tests/acceptance.py       prueba de aceptación de extremo a extremo (proyecto Compose aislado)
 scripts/demo.ps1 · .sh    demo por HTTP sin internet (PowerShell / curl)
 docs/                     informe, presentación, guion, diagramas y su generador
@@ -51,13 +52,13 @@ cd proyecto-final-prestamos
 git checkout claude/proyecto-final-prestamos
 ```
 
-Si quieres cambiar las credenciales de demostración, copia `.env.example` a `.env` y edítalo. Si no lo haces, se usan los valores por defecto (`prestamos_app` / `demo_cambiar`).
+Si quieres cambiar las credenciales de demostración, copia `.env.example` a `.env` y edítalo. Si no lo haces, se usan los valores por defecto. Hay dos roles: `prestamos_app` es el dueño del esquema y `prestamos_api` es el que usa la API, sin superusuario. **Las credenciales solo se aplican al crear el volumen.** Si cambias `.env` cuando el volumen ya existe, la app no podrá autenticarse. En ese caso hay que ejecutar `docker compose down -v`, que borra los datos y vuelve a cargar el seed.
 
 ```powershell
 docker compose up -d --build --wait
 ```
 
-`--wait` termina cuando **db** pasa su healthcheck (`pg_isready`) y **app** el suyo (`GET /health`). En el primer arranque, PostgreSQL ejecuta en orden `sql/01…06`.
+`--wait` termina cuando **db** pasa su healthcheck (`pg_isready`) y **app** el suyo (`GET /health`). En el primer arranque, PostgreSQL ejecuta en orden `sql/01…07`.
 
 ```powershell
 curl.exe http://localhost:8000/health

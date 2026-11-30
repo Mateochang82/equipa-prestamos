@@ -158,7 +158,7 @@ def arquitectura(path):
     box(40, 16, 36, 28, "app", ["python:3.12-slim", "FastAPI 0.115 + uvicorn", "psycopg 3.2 (parametrizado)",
                                 "healthcheck GET /health"], TEAL)
     box(92, 16, 44, 28, "db", ["postgres:16.6-alpine", "tablas · funciones · procedimientos", "vistas · triggers · seed",
-                               "healthcheck pg_isready"], NAVY)
+                               "rol API: prestamos_api"], NAVY)
     ax.annotate("", xy=(40, 30), xytext=(26, 30), arrowprops=dict(arrowstyle="-|>", color=ORANGE, lw=1.3))
     ax.text(33, 32, "HTTP :8000", fontsize=5.2, ha="center", color=ORANGE, weight="bold")
     ax.text(14, 14.5, "único puerto publicado\nen el host", fontsize=4.8, ha="center", color=ORANGE)
@@ -168,7 +168,7 @@ def arquitectura(path):
     ax.text(114, 8.5, "volumen pgdata → /var/lib/postgresql/data", fontsize=5, ha="center", color=NAVY)
     ax.plot([114, 114], [12, 16], color=NAVY, lw=0.9)
     ax.add_patch(FancyBboxPatch((40, 5), 36, 7, boxstyle="round,pad=0,rounding_size=1", fc=LIGHT, ec=NAVY, lw=0.8))
-    ax.text(58, 8.5, "./sql/01…06 → docker-entrypoint-initdb.d", fontsize=5, ha="center", color=NAVY)
+    ax.text(58, 8.5, "./sql/01…07 → docker-entrypoint-initdb.d", fontsize=5, ha="center", color=NAVY)
     ax.annotate("", xy=(96, 20), xytext=(76, 10), arrowprops=dict(arrowstyle="-|>", color=GREY, lw=0.7, ls=":"))
     ax.text(84, 46.5, "depends_on: db service_healthy", fontsize=5, ha="center", color=GREY, style="italic")
     fig.savefig(path, dpi=220); plt.close(fig)
@@ -293,10 +293,10 @@ def informe(path, er_png, arq_png):
               "El cliente solo se comunica con <b>app</b>, que es el único servicio que publica un puerto (8000). <b>app</b> llega a la base por la "
               "red interna usando el nombre de servicio <b>db</b> como host. Compose arranca app solo cuando el healthcheck "
               "pg_isready de db da éxito, y además la app reintenta la conexión al iniciar. En el primer arranque, "
-              "PostgreSQL ejecuta en orden los scripts sql/01…06. Los datos viven en el volumen <b>pgdata</b>: "
+              "PostgreSQL ejecuta en orden los scripts sql/01…07. Los datos viven en el volumen <b>pgdata</b>: "
               "<i>docker compose down</i> (sin -v) y la recreación de contenedores los conservan, y "
               "<i>down -v</i> los reinicia. Las credenciales de demostración se pueden cambiar con un archivo .env "
-              "(.env.example). Todas las consultas de la API son parametrizadas, y cada petición es una transacción: "
+              "(.env.example). La API no usa el superusuario: se conecta con el rol <b>prestamos_api</b> (sql/07_roles.sh), que no puede alterar ni borrar la bitácora. Todas las consultas son parametrizadas, y cada petición es una transacción: "
               "psycopg hace COMMIT al terminar bien y ROLLBACK si ocurre un error.", body),
           Paragraph("Endpoints REST (documentación interactiva en /docs)", h2),
           tabla([["Método", "Ruta", "Uso / códigos"]] + [list(e) for e in C.ENDPOINTS], [W * 0.09, W * 0.33, W * 0.58]),
@@ -399,11 +399,12 @@ def presentacion(path, er_png, arq_png):
     # 6 Compose
     s = slide("3 · docker-compose.yml en la práctica", "Ponente 3")
     text(s, 0.6, 1.3, 12, 5.8, [
-        "• db: postgres:16.6-alpine, healthcheck pg_isready, ./sql montado en docker-entrypoint-initdb.d (01…06)",
+        "• db: postgres:16.6-alpine, healthcheck pg_isready, ./sql montado en docker-entrypoint-initdb.d (01…07)",
         "• app: build ./app (python:3.12-slim), DB_HOST=db, espera a db (service_healthy) y reintenta la conexión",
         "• Solo app publica un puerto: ${APP_PORT:-8000}:8000. db no expone 5432 al host",
         "• Volumen pgdata: down y up --force-recreate conservan los datos; down -v los reinicia",
-        "• Credenciales de demostración configurables con .env (.env.example)",
+        "• Mínimo privilegio: la API usa el rol prestamos_api (sin superusuario, sin borrar la auditoría)",
+        "• Credenciales configurables con .env (solo al crear el volumen)",
         "• Comprobado: tras recrear ambos contenedores, el equipo creado antes se vuelve a leer por HTTP"], 18)
     # 7 Funciones
     s = slide("4 · Funciones y procedimientos", "Ponente 4 · 4 min")

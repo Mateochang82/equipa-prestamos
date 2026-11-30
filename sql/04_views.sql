@@ -32,7 +32,8 @@ SELECT p.id_prestamo,
        c.nombre                          AS categoria,
        e.marca || ' ' || e.modelo        AS equipo,
        fn_dias_atraso(p.id_prestamo, CURRENT_DATE) AS dias_atraso,
-       (p.fecha_limite < now())          AS vencido
+       -- Mora en días calendario: vencido solo si hay al menos un día de atraso.
+       (fn_dias_atraso(p.id_prestamo, CURRENT_DATE) > 0) AS vencido
 FROM prestamo p
 JOIN estudiante s ON s.id_estudiante = p.id_estudiante
 JOIN programa  pr ON pr.id_programa  = s.id_programa
