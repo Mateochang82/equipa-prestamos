@@ -41,7 +41,7 @@ Las imágenes usadas son `postgres:16.6-alpine` y `python:3.12-slim`. Las versio
 ## Puesta en marcha desde un clon limpio
 
 ```powershell
-git clone <URL-del-repositorio> proyecto-final-prestamos
+git clone https://github.com/Mateochang82/proyecto-final-prestamos.git
 ```
 
 ```powershell

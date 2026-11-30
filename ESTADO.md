@@ -18,7 +18,7 @@ Bitácora de hitos: comando, resultado observado, bloqueo y siguiente acción. Z
 | Arranque | `docker compose up -d --build --wait` | `db` (postgres:16.6-alpine) healthy y `app` (python:3.12-slim + FastAPI) healthy. Solo `app` publica el puerto 8000. |
 | Inicialización | `docker compose logs db` | Se ejecutaron 01_schema … 06_seed sin errores. |
 | Salud | `curl http://localhost:8000/health` | HTTP 200 `{"status":"ok","database":"prestamos","version":"PostgreSQL 16.6","tablas":6,"vistas":2,"equipos":10}` |
-| Push | — | Bloqueado: no hay remoto. El usuario eligió crear un repositorio privado nuevo en su cuenta de GitHub. Falta que inicie sesión en github.com en el navegador integrado (`gh` no está instalado). |
+| Push | — | Resuelto a las 14:54: no había remoto. El usuario creó el repositorio privado https://github.com/Mateochang82/proyecto-final-prestamos y la rama se subió con `git push -u origin claude/proyecto-final-prestamos` (ver Hito 5). |
 
 ## Hito 2. Lógica SQL, API completa y aceptación (14:22–14:33), commit 365bb60
 
@@ -61,6 +61,14 @@ Un subagente hizo una revisión de solo lectura contra la guía y el prompt. Se 
 
 Sin corregir, por decisión explícita: el PUT conserva `fecha_adquisicion` si se omite (está documentado en la ruta), y no hay un CHECK de fecha de adquisición futura (CURRENT_DATE no es inmutable en un CHECK).
 
+## Hito 5. Repositorio remoto (14:54)
+
+| Comprobación | Comando | Resultado observado |
+|---|---|---|
+| Repo vacío y accesible | `git ls-remote https://github.com/Mateochang82/proyecto-final-prestamos.git` | Sin referencias (vacío); la credencial de Git Credential Manager tiene acceso |
+| Push | `git push -u origin claude/proyecto-final-prestamos` | `* [new branch] claude/proyecto-final-prestamos`; `git ls-remote origin` → 041b6e9 |
+| URL en los entregables | README, `docs/meta.json` → PDF p. 1 y diapositiva 1 | regenerados y subidos (último commit: ver `git log`) |
+
 ## Matriz requisito → archivo → prueba → estado
 
 | Requisito (guía / prompt) | Archivo | Prueba | Estado |
@@ -85,10 +93,10 @@ Sin corregir, por decisión explícita: el PUT conserva `fecha_adquisicion` si s
 | Informe ≤ 5 páginas | docs/informe.pdf | conteo de páginas 5 + revisión visual | Cumplido |
 | Presentación | docs/presentacion.pptx | abierta en PowerPoint, 13 diapositivas | Cumplido |
 | Guion para 6 ponentes (2/3/3/4/4/2), preguntas, demo de 4 min sin internet | docs/guion.md, scripts/demo.ps1 | demo ejecutada | Cumplido; falta el tiempo oral medido |
-| Código en GitHub/GitLab | — | — | **Pendiente**: crear el repo privado y hacer push (requiere iniciar sesión) |
+| Código en GitHub/GitLab | https://github.com/Mateochang82/proyecto-final-prestamos (privado), rama claude/proyecto-final-prestamos | `git ls-remote origin` | Cumplido |
 | Acceso del docente / integración de la rama / ensayo en el aula | — | — | **Pendiente del equipo** |
 
 ## Siguientes acciones
 
-1. Iniciar sesión en GitHub, crear el repo privado, hacer `git push -u origin claude/proyecto-final-prestamos` y comprobarlo con `git ls-remote`.
-2. Que el equipo complete los nombres, mida los tiempos orales, dé acceso al docente y ensaye en el computador del aula.
+1. Dar acceso al docente (Settings → Collaborators), porque el repositorio es privado.
+2. Que el equipo complete los nombres, mida los tiempos orales, decida si integra la rama y ensaye en el computador del aula.
