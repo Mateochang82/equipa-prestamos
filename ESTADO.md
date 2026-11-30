@@ -9,17 +9,63 @@ Bitácora de hitos: comando, resultado observado, bloqueo y siguiente acción. Z
 | Repositorio del curso | inspección de `D:\Mateo\UNINORTE2026-2` | No había ningún repositorio git ni un tema definido. Se creó el repo local `proyecto-final-prestamos` con el tema de reserva «Préstamos de equipos universitarios» y la rama `claude/proyecto-final-prestamos`. |
 | Docker | `docker version`, `docker compose version`, `docker info` | Cliente 29.4.0 y Compose v5.1.2. Al principio el daemon no estaba disponible. |
 | Fallo de Docker Desktop 4.70 | log `com.docker.backend.exe.log` | El backend se caía al arrancar: `initializing Inference manager … remove …\Docker\run\dockerInference: The file cannot be accessed by the system`. Después se cayó igual con `docker-secrets-engine\engine.sock`. La causa eran sockets AF_UNIX huérfanos del 3/11/2026. |
-| Corrección | renombrar `%LOCALAPPDATA%\Docker\run` y `%LOCALAPPDATA%\docker-secrets-engine` a `*.old-20261130` (no se borró nada) | El daemon arrancó: Server 29.4.0, Docker Desktop, 16 CPU. No se usó «Reset to factory defaults». |
+| Corrección | renombrar `%LOCALAPPDATA%\Docker\run` y `%LOCALAPPDATA%\docker-secrets-engine` a `*.old*-20261130` (no se borró nada) | El daemon arrancó: Server 29.4.0, Docker Desktop, 16 CPU. No se usó «Reset to factory defaults». |
 
-## Hito 1. Dos contenedores y salud con consulta a la BD (30/11/2026, 13:59)
+## Hito 1. Dos contenedores y salud con consulta a la BD (13:59), commit 5d100fe
 
 | Comprobación | Comando | Resultado observado |
 |---|---|---|
-| Arranque | `docker compose up -d --build --wait` | `db` (postgres:16.6-alpine) healthy y `app` (python:3.12-slim + FastAPI) healthy. Solo `app` publica el puerto 8000; `db` expone 5432 únicamente en la red interna. |
+| Arranque | `docker compose up -d --build --wait` | `db` (postgres:16.6-alpine) healthy y `app` (python:3.12-slim + FastAPI) healthy. Solo `app` publica el puerto 8000. |
 | Inicialización | `docker compose logs db` | Se ejecutaron 01_schema … 06_seed sin errores. |
 | Salud | `curl http://localhost:8000/health` | HTTP 200 `{"status":"ok","database":"prestamos","version":"PostgreSQL 16.6","tablas":6,"vistas":2,"equipos":10}` |
-| Vista | `curl http://localhost:8000/prestamos/activos` | Préstamo 3 vencido con `dias_atraso: 5` y préstamo 5 vencido. |
-| Commit | `git commit` en `claude/proyecto-final-prestamos` | Ver `git log`. |
-| Push | — | **Bloqueo:** el repositorio no tiene remoto. Hace falta la URL del repo del curso en GitHub/GitLab o autorización para crear uno. |
+| Push | — | Bloqueado: no hay remoto. El usuario eligió crear un repositorio privado nuevo en su cuenta de GitHub. Falta que inicie sesión en github.com en el navegador integrado (`gh` no está instalado). |
 
-Siguiente acción: prueba de aceptación completa (`tests/acceptance.py`) y después README completo, documentos y guion.
+## Hito 2. Lógica SQL, API completa y aceptación (14:22–14:33), commit 365bb60
+
+| Comprobación | Comando | Resultado observado |
+|---|---|---|
+| Primera ejecución | `python tests/acceptance.py` | Falló por dos errores del propio script: el operador `text \|\| "char"` y la lectura del puerto. Se corrigieron y se volvió a ejecutar. |
+| Aceptación (árbol de trabajo) | `python tests/acceptance.py` | 37/37 y luego 38/38 OK, tras añadir la prueba del índice parcial. |
+| **Aceptación desde un clon limpio** | `git clone --branch claude/proyecto-final-prestamos … clon_limpio` + `python tests/acceptance.py` | **38/38 OK en 34 s**, commit 365bb60. Informe: `tests/resultados/aceptacion_20261130143306.md` |
+| Demo PowerShell | `scripts\demo.ps1` | 9 pasos en 0,6 s de máquina: 201 → 201 → 409 → 200 → eventos APERTURA/DEVOLUCION → 409. Se corrigieron dos fallos: la variable reservada `$pid` y la lectura del cuerpo de los 409 en PS 5.1. |
+| Demo curl | `sh scripts/demo.sh` | 9 pasos en 0,9 s; los códigos esperados (200/409) coinciden. |
+
+## Hito 3. Documentos (14:25–14:35)
+
+| Comprobación | Comando | Resultado observado |
+|---|---|---|
+| Generación | `docker run … python:3.12-slim … python docs/build_docs.py` | `informe.pdf: 5 páginas`, `presentacion.pptx: 13 diapositivas` |
+| PDF | render con PyMuPDF a PNG y revisión visual | 5 páginas con ER, diccionario de 37 campos, arquitectura y justificación de 8 objetos, legibles. |
+| PPTX | apertura con PowerPoint (COM) y exportación de las 13 diapositivas a PNG | Abre en PowerPoint; los diagramas y tablas se leen. |
+
+## Matriz requisito → archivo → prueba → estado
+
+| Requisito (guía / prompt) | Archivo | Prueba | Estado |
+|---|---|---|---|
+| Problema definido | docs/informe.pdf §1, docs/contenido.py | revisión visual | Cumplido |
+| ER/relacional ≥ 6 tablas en 3FN | sql/01_schema.sql, docs/diagrama_er.png | acceptance §3 «6 tablas» | Cumplido |
+| PK, FK, claves alternativas, nulabilidad y consistencia temporal | sql/01_schema.sql; diccionario en informe §3 | catálogo exportado (`docs/catalogo_bd.json`) | Cumplido |
+| Un préstamo abierto por equipo (también en concurrencia) | `ux_prestamo_equipo_abierto` + `FOR UPDATE` | acceptance §6 y §8: 2×3 rondas y 10 simultáneas, INSERT directo rechazado | Cumplido |
+| App + BD en Compose, red, volumen; solo app publica puerto; db como host | docker-compose.yml | acceptance §1 y §9 | Cumplido |
+| Espera a PostgreSQL | healthcheck db + `depends_on: service_healthy` + `wait_for_db()` | `up --wait` | Cumplido |
+| ≥ 2 funciones de negocio | sql/02_functions.sql | acceptance §3 y §6 (fecha de corte) | Cumplido |
+| ≥ 2 procedimientos con transacción (CREATE PROCEDURE / CALL) | sql/03_procedures.sql | acceptance §6 y §7 (ROLLBACK) | Cumplido |
+| ≥ 2 vistas, 1 multitabla | sql/04_views.sql | acceptance §4 (reportes) | Cumplido |
+| ≥ 2 triggers justificados | sql/05_triggers.sql | acceptance §6 (eventos, 2.ª devolución 409) | Cumplido |
+| Seed representativo (libre, vencido abierto, cerrado) | sql/06_seed.sql | acceptance §4 | Cumplido |
+| API REST con CRUD que consume la lógica de la BD | app/src/main.py | acceptance §5–§7 | Cumplido |
+| Códigos coherentes (404, 409, 422) | app/src/main.py `SQLSTATE_HTTP` | acceptance §5–§7 | Cumplido |
+| Persistencia tras recrear contenedores | volumen pgdata | acceptance §9 | Cumplido |
+| Repetición desde un clon limpio de la rama | tests/resultados/aceptacion_20261130143306.md | 38/38 | Cumplido (en local) |
+| README con clon, rama, requisitos, credenciales, arranque, API, pruebas y apagado | README.md | revisión | Cumplido |
+| Informe ≤ 5 páginas | docs/informe.pdf | conteo de páginas 5 + revisión visual | Cumplido |
+| Presentación | docs/presentacion.pptx | abierta en PowerPoint, 13 diapositivas | Cumplido |
+| Guion para 6 ponentes (2/3/3/4/4/2), preguntas, demo de 4 min sin internet | docs/guion.md, scripts/demo.ps1 | demo ejecutada | Cumplido; falta el tiempo oral medido |
+| Código en GitHub/GitLab | — | — | **Pendiente**: crear el repo privado y hacer push (requiere iniciar sesión) |
+| Acceso del docente / integración de la rama / ensayo en el aula | — | — | **Pendiente del equipo** |
+
+## Siguientes acciones
+
+1. Iniciar sesión en GitHub, crear el repo privado, hacer `git push -u origin claude/proyecto-final-prestamos` y comprobarlo con `git ls-remote`.
+2. Aplicar las correcciones de la revisión crítica final, si las hay.
+3. Que el equipo complete los nombres, mida los tiempos orales, dé acceso al docente y ensaye en el computador del aula.
