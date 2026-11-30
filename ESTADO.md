@@ -69,6 +69,20 @@ Sin corregir, por decisión explícita: el PUT conserva `fecha_adquisicion` si s
 | Push | `git push -u origin claude/proyecto-final-prestamos` | `* [new branch] claude/proyecto-final-prestamos`; `git ls-remote origin` → 041b6e9 |
 | URL en los entregables | README, `docs/meta.json` → PDF p. 1 y diapositiva 1 | regenerados y subidos (último commit: ver `git log`) |
 
+## Hito 6. Web «Equipa» en el lenguaje de ACM Systems (30/11/2026, 15:00–15:58)
+
+Pedido del usuario: una página profesional y vendible, en 3D e interactiva, construida con la oficina de *your IdeA* y parecida a ACM Systems (`SEMINARIO/FERIA_OPERACIONES`), dentro del repositorio. Detalle en `docs/WEB.md`.
+
+| Comprobación | Comando | Resultado observado |
+|---|---|---|
+| Primera versión (portátil 3D y consola con barra lateral) | recorrido Playwright | Funcional, pero la referencia equivocada era infectólogos. El usuario aclaró que la referencia es ACM Systems |
+| Crítica visual independiente (subagente con el rol `critico-visual`) | `docs/revisiones/critica-2026-11-30-equipa.md` | 3 problemas prioritarios; atendidos en el rediseño (ver `docs/WEB.md`) |
+| Rediseño ACM: maqueta 3D «El circuito del préstamo», recorrido fijado, ventanas en vivo, laboratorio, consola con barra grafito y estaciones isométricas | — | commit a601cd0 |
+| **Aceptación desde un clon limpio** | `git clone … clon3` + `python tests/acceptance.py --keep` | **47/47 OK**, árbol LIMPIO. `tests/resultados/aceptacion_20261130155536.md` |
+| **Recorrido web** contra esa misma pila | `node tests/web/recorrido.cjs` (BASE=http://localhost:8099) | **22/22 OK**: maqueta a 1440, 1024 y 390 px; sin desborde; sin errores de consola ni CSP; movimiento reducido; flujo completo por la interfaz; concurrencia en vivo 1/4. `tests/resultados/web_20261130205618.md`, capturas en `docs/web/capturas/` |
+| Documentos | `build_docs.py` | `informe.pdf: 5 páginas`, `presentacion.pptx: 14 diapositivas` (con una diapositiva de la web) |
+| Demo en el puerto 8000 | `docker compose up -d --build --wait` | Imagen nueva y volumen conservado (12 equipos y 13 eventos) |
+
 ## Matriz requisito → archivo → prueba → estado
 
 | Requisito (guía / prompt) | Archivo | Prueba | Estado |
@@ -87,8 +101,9 @@ Sin corregir, por decisión explícita: el PUT conserva `fecha_adquisicion` si s
 | API REST con CRUD que consume la lógica de la BD | app/src/main.py | acceptance §5–§7 | Cumplido |
 | Códigos coherentes (404, 409, 422) | app/src/main.py `SQLSTATE_HTTP` | acceptance §5–§7 | Cumplido |
 | Persistencia tras recrear contenedores | volumen pgdata | acceptance §9 | Cumplido |
-| Repetición desde un clon limpio de la rama | tests/resultados/aceptacion_20261130144311.md | 43/43, árbol limpio | Cumplido (en local) |
+| Repetición desde un clon limpio de la rama | tests/resultados/aceptacion_20261130155536.md | 47/47, árbol limpio | Cumplido |
 | Mínimo privilegio y auditoría protegida | sql/07_roles.sh | acceptance §7b | Cumplido |
+| Web vendible en 3D (estilo ACM Systems) servida por app, sin CDN | app/web/, docs/WEB.md | acceptance §2b + tests/web/recorrido.cjs (22/22) | Cumplido |
 | README con clon, rama, requisitos, credenciales, arranque, API, pruebas y apagado | README.md | revisión | Cumplido |
 | Informe ≤ 5 páginas | docs/informe.pdf | conteo de páginas 5 + revisión visual | Cumplido |
 | Presentación | docs/presentacion.pptx | abierta en PowerPoint, 13 diapositivas | Cumplido |
