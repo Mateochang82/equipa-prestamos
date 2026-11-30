@@ -1,0 +1,268 @@
+"""API REST · Sistema de préstamos de equipos universitarios.
+
+La API solo traduce HTTP <-> SQL: las reglas de negocio viven en PostgreSQL
+(funciones, procedimientos, vistas y triggers). Todas las consultas son
+parametrizadas. Cada petición se ejecuta en UNA transacción: si algo falla,
+psycopg hace ROLLBACK y la base queda como estaba.
+"""
+import os
+import time
+from contextlib import contextmanager
+from datetime import date
+from typing import Literal, Optional
+
+import psycopg
+from fastapi import FastAPI, HTTPException, Query, Response
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
+from pydantic import BaseModel, Field
+
+CONNINFO = (
+    f"host={os.getenv('DB_HOST', 'db')} port={os.getenv('DB_PORT', '5432')} "
+    f"dbname={os.getenv('DB_NAME', 'prestamos')} user={os.getenv('DB_USER', 'prestamos_app')} "
+    f"password={os.getenv('DB_PASSWORD', 'demo_cambiar')}"
+)
+
+
+def wait_for_db(retries: int = 60, delay: float = 1.0) -> None:
+    """Espera a que PostgreSQL acepte conexiones (además del healthcheck de Compose)."""
+    for _ in range(retries):
+        try:
+            with psycopg.connect(CONNINFO, connect_timeout=3) as conn:
+                conn.execute("SELECT 1")
+                return
+        except psycopg.OperationalError:
+            time.sleep(delay)
+    raise RuntimeError("PostgreSQL no respondió a tiempo")
+
+
+wait_for_db()
+pool = ConnectionPool(CONNINFO, min_size=1, max_size=10, open=True,
+                      kwargs={"row_factory": dict_row})
+
+app = FastAPI(
+    title="Préstamos de equipos universitarios",
+    version="1.0.0",
+    description="Proyecto final Bases de Datos 2424 · Universidad del Norte",
+)
+
+# SQLSTATE -> HTTP. PRxxx son códigos propios lanzados por procedimientos/triggers.
+SQLSTATE_HTTP = {
+    "PR404": 404, "PR409": 409, "PR422": 422,
+    "23505": 409,  # unique_violation (p. ej. índice de préstamo abierto, código repetido)
+    "23503": 422,  # foreign_key_violation al insertar/actualizar (referencia inexistente)
+    "23514": 422,  # check_violation
+    "23502": 422,  # not_null_violation
+    "22001": 422,  # string_data_right_truncation
+    "22P02": 422,  # invalid_text_representation
+}
+
+
+@contextmanager
+def tx(fk_conflict: bool = False):
+    """Conexión con transacción: COMMIT al salir bien, ROLLBACK si hay excepción."""
+    try:
+        with pool.connection() as conn:
+            yield conn
+    except psycopg.Error as exc:
+        state = exc.sqlstate or ""
+        status = 409 if (fk_conflict and state == "23503") else SQLSTATE_HTTP.get(state, 500)
+        msg = exc.diag.message_primary if exc.diag and exc.diag.message_primary else str(exc)
+        raise HTTPException(status_code=status, detail={"sqlstate": state, "mensaje": msg})
+
+
+def one_or_404(row, what: str):
+    if row is None:
+        raise HTTPException(status_code=404, detail={"mensaje": f"{what} no existe"})
+    return row
+
+
+# ---------------------------------------------------------------- modelos
+class EquipoIn(BaseModel):
+    codigo_inventario: str = Field(min_length=1, max_length=20)
+    numero_serie: Optional[str] = Field(default=None, max_length=60)
+    id_categoria: int
+    marca: str = Field(min_length=1, max_length=60)
+    modelo: str = Field(min_length=1, max_length=80)
+    estado: Literal["ACTIVO", "MANTENIMIENTO", "BAJA"] = "ACTIVO"
+    fecha_adquisicion: Optional[date] = None
+
+
+class PrestamoIn(BaseModel):
+    id_estudiante: int
+    id_equipo: int
+    dias: Optional[int] = Field(default=None, ge=1)
+    observacion: Optional[str] = Field(default=None, max_length=255)
+
+
+class DevolucionIn(BaseModel):
+    observacion: Optional[str] = Field(default=None, max_length=255)
+
+
+# ---------------------------------------------------------------- salud
+@app.get("/health", tags=["sistema"])
+def health():
+    """Consulta real a la base: versión, hora y conteo de objetos del esquema."""
+    with tx() as conn:
+        row = conn.execute("""
+            SELECT current_database() AS database,
+                   split_part(version(), ' on ', 1) AS version,
+                   now() AS db_time,
+                   (SELECT count(*) FROM information_schema.tables
+                     WHERE table_schema='public' AND table_type='BASE TABLE') AS tablas,
+                   (SELECT count(*) FROM information_schema.views WHERE table_schema='public') AS vistas,
+                   (SELECT count(*) FROM equipo) AS equipos
+        """).fetchone()
+    return {"status": "ok", **row}
+
+
+# ---------------------------------------------------------------- catálogos
+@app.get("/categorias", tags=["catálogos"])
+def listar_categorias():
+    with tx() as conn:
+        return conn.execute("SELECT * FROM categoria ORDER BY id_categoria").fetchall()
+
+
+@app.get("/estudiantes", tags=["catálogos"])
+def listar_estudiantes():
+    with tx() as conn:
+        return conn.execute("""
+            SELECT s.id_estudiante, s.codigo, s.nombres, s.apellidos, s.correo, s.activo,
+                   p.nombre AS programa
+            FROM estudiante s JOIN programa p USING (id_programa)
+            ORDER BY s.id_estudiante""").fetchall()
+
+
+# ---------------------------------------------------------------- CRUD equipos
+@app.get("/equipos", tags=["equipos"])
+def listar_equipos(disponible: Optional[bool] = None):
+    """Lee la vista vw_catalogo_equipos (disponibilidad derivada por fn_equipo_disponible)."""
+    with tx() as conn:
+        return conn.execute(
+            "SELECT * FROM vw_catalogo_equipos"
+            " WHERE (%(d)s::boolean IS NULL OR disponible = %(d)s::boolean)"
+            " ORDER BY id_equipo", {"d": disponible}).fetchall()
+
+
+@app.get("/equipos/{id_equipo}", tags=["equipos"])
+def obtener_equipo(id_equipo: int):
+    with tx() as conn:
+        row = conn.execute("SELECT * FROM vw_catalogo_equipos WHERE id_equipo = %s",
+                           (id_equipo,)).fetchone()
+    return one_or_404(row, f"Equipo {id_equipo}")
+
+
+@app.post("/equipos", status_code=201, tags=["equipos"])
+def crear_equipo(eq: EquipoIn):
+    with tx() as conn:
+        new_id = conn.execute("""
+            INSERT INTO equipo (codigo_inventario, numero_serie, id_categoria, marca, modelo,
+                                estado, fecha_adquisicion)
+            VALUES (%(codigo_inventario)s, %(numero_serie)s, %(id_categoria)s, %(marca)s,
+                    %(modelo)s, %(estado)s, COALESCE(%(fecha_adquisicion)s, CURRENT_DATE))
+            RETURNING id_equipo""", eq.model_dump()).fetchone()["id_equipo"]
+        return conn.execute("SELECT * FROM vw_catalogo_equipos WHERE id_equipo = %s",
+                            (new_id,)).fetchone()
+
+
+@app.put("/equipos/{id_equipo}", tags=["equipos"])
+def actualizar_equipo(id_equipo: int, eq: EquipoIn):
+    with tx() as conn:
+        row = conn.execute("""
+            UPDATE equipo SET codigo_inventario = %(codigo_inventario)s,
+                              numero_serie = %(numero_serie)s,
+                              id_categoria = %(id_categoria)s,
+                              marca = %(marca)s, modelo = %(modelo)s, estado = %(estado)s,
+                              fecha_adquisicion = COALESCE(%(fecha_adquisicion)s, fecha_adquisicion)
+            WHERE id_equipo = %(id)s RETURNING id_equipo""",
+            {**eq.model_dump(), "id": id_equipo}).fetchone()
+        one_or_404(row, f"Equipo {id_equipo}")
+        return conn.execute("SELECT * FROM vw_catalogo_equipos WHERE id_equipo = %s",
+                            (id_equipo,)).fetchone()
+
+
+@app.delete("/equipos/{id_equipo}", status_code=204, tags=["equipos"])
+def eliminar_equipo(id_equipo: int):
+    """Solo se borra un equipo sin historial: la FK ON DELETE RESTRICT protege los préstamos."""
+    with tx(fk_conflict=True) as conn:
+        row = conn.execute("DELETE FROM equipo WHERE id_equipo = %s RETURNING id_equipo",
+                           (id_equipo,)).fetchone()
+        one_or_404(row, f"Equipo {id_equipo}")
+    return Response(status_code=204)
+
+
+@app.get("/equipos/{id_equipo}/historial", tags=["equipos"])
+def historial_equipo(id_equipo: int):
+    """Préstamos del equipo con sus eventos (bitácora alimentada por triggers)."""
+    with tx() as conn:
+        one_or_404(conn.execute("SELECT 1 FROM equipo WHERE id_equipo = %s", (id_equipo,)).fetchone(),
+                   f"Equipo {id_equipo}")
+        return conn.execute("""
+            SELECT p.id_prestamo, p.id_estudiante, p.fecha_prestamo, p.fecha_limite,
+                   p.fecha_devolucion, ev.id_evento, ev.tipo, ev.fecha_evento, ev.detalle
+            FROM prestamo p JOIN evento_prestamo ev USING (id_prestamo)
+            WHERE p.id_equipo = %s
+            ORDER BY ev.fecha_evento, ev.id_evento""", (id_equipo,)).fetchall()
+
+
+# ---------------------------------------------------------------- préstamos
+@app.post("/prestamos", status_code=201, tags=["préstamos"])
+def prestar(p: PrestamoIn):
+    """CALL sp_prestar_equipo dentro de la transacción de la petición."""
+    with tx() as conn:
+        res = conn.execute("CALL sp_prestar_equipo(%s, %s, %s, %s, NULL)",
+                           (p.id_estudiante, p.id_equipo, p.dias, p.observacion)).fetchone()
+        return conn.execute("SELECT * FROM prestamo WHERE id_prestamo = %s",
+                            (res["p_id_prestamo"],)).fetchone()
+
+
+@app.get("/prestamos/activos", tags=["reportes"])
+@app.get("/reportes/prestamos-activos", tags=["reportes"])
+def prestamos_activos(solo_vencidos: bool = False):
+    """Vista vw_prestamos_activos (multitabla, con días de atraso)."""
+    with tx() as conn:
+        return conn.execute(
+            "SELECT * FROM vw_prestamos_activos WHERE (NOT %s OR vencido)"
+            " ORDER BY dias_atraso DESC, id_prestamo", (solo_vencidos,)).fetchall()
+
+
+@app.get("/reportes/catalogo", tags=["reportes"])
+def reporte_catalogo():
+    """Vista vw_catalogo_equipos agregada por categoría."""
+    with tx() as conn:
+        return conn.execute("""
+            SELECT categoria, count(*) AS total,
+                   count(*) FILTER (WHERE disponible) AS disponibles,
+                   count(*) FILTER (WHERE NOT disponible) AS no_disponibles
+            FROM vw_catalogo_equipos GROUP BY categoria ORDER BY categoria""").fetchall()
+
+
+@app.get("/prestamos/{id_prestamo}", tags=["préstamos"])
+def obtener_prestamo(id_prestamo: int, fecha_corte: Optional[date] = Query(default=None)):
+    """Incluye fn_dias_atraso con la fecha de corte indicada (por defecto, hoy)."""
+    with tx() as conn:
+        row = conn.execute("""
+            SELECT p.*, fn_dias_atraso(p.id_prestamo, COALESCE(%s, CURRENT_DATE)) AS dias_atraso,
+                   COALESCE(%s, CURRENT_DATE) AS fecha_corte
+            FROM prestamo p WHERE p.id_prestamo = %s""",
+            (fecha_corte, fecha_corte, id_prestamo)).fetchone()
+    return one_or_404(row, f"Préstamo {id_prestamo}")
+
+
+@app.post("/prestamos/{id_prestamo}/devolucion", tags=["préstamos"])
+def devolver(id_prestamo: int, d: Optional[DevolucionIn] = None):
+    """CALL sp_devolver_equipo; el trigger registra el evento DEVOLUCION una sola vez."""
+    obs = d.observacion if d else None
+    with tx() as conn:
+        res = conn.execute("CALL sp_devolver_equipo(%s, %s, NULL)", (id_prestamo, obs)).fetchone()
+        row = conn.execute("SELECT * FROM prestamo WHERE id_prestamo = %s", (id_prestamo,)).fetchone()
+        return {**row, "dias_atraso": res["p_dias_atraso"]}
+
+
+@app.get("/prestamos/{id_prestamo}/eventos", tags=["préstamos"])
+def eventos_prestamo(id_prestamo: int):
+    with tx() as conn:
+        one_or_404(conn.execute("SELECT 1 FROM prestamo WHERE id_prestamo = %s",
+                                (id_prestamo,)).fetchone(), f"Préstamo {id_prestamo}")
+        return conn.execute("SELECT * FROM evento_prestamo WHERE id_prestamo = %s"
+                            " ORDER BY fecha_evento, id_evento", (id_prestamo,)).fetchall()
