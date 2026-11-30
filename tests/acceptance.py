@@ -90,6 +90,8 @@ def counts():
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", action="store_true")
     args = ap.parse_args()
@@ -111,9 +113,9 @@ def main():
     sh("up", "-d", "--build", "--wait", capture=True)
     ps = sh("ps", "--format", "{{.Service}}={{.State}}/{{.Health}} ports={{.Ports}}").stdout.strip()
     log(ps.replace("\n", " | "))
-    db_ports = sh("port", "db", "5432", check=False)
+    published = {ln.split("=", 1)[0]: ("->" in ln) for ln in ps.splitlines()}
     check("Solo la app publica puerto (db sin puerto al host)",
-          db_ports.returncode != 0 or not db_ports.stdout.strip(), db_ports.stdout.strip() or "db no publicado")
+          published.get("app") is True and published.get("db") is False, ps.replace("\n", " | "))
 
     log("\n## 2. Salud desde el cliente")
     h = wait_http()
@@ -124,7 +126,7 @@ def main():
     tablas = psql("SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables"
                   " WHERE table_schema='public' AND table_type='BASE TABLE'")
     check("6 tablas", tablas == "categoria,equipo,estudiante,evento_prestamo,prestamo,programa", tablas)
-    funcs = psql("SELECT string_agg(proname||':'||prokind, ',' ORDER BY proname) FROM pg_proc"
+    funcs = psql("SELECT string_agg(proname||':'||prokind::text, ',' ORDER BY proname) FROM pg_proc"
                  " WHERE pronamespace='public'::regnamespace")
     check("2 funciones de negocio + 2 procedimientos (+2 funciones de trigger)",
           funcs == "fn_dias_atraso:f,fn_equipo_disponible:f,sp_devolver_equipo:p,sp_prestar_equipo:p,"
@@ -219,7 +221,13 @@ def main():
               f"SELECT 'dentro:'||(SELECT count(*) FROM evento_prestamo); ROLLBACK;")
     tras = counts()
     check("CALL dentro de BEGIN…ROLLBACK revierte préstamo y su evento", tras == antes,
-          f"{rb.splitlines()[-1] if rb else ''} antes={antes} después={tras}")
+          f"{[ln for ln in rb.splitlines() if ln.startswith('dentro:')]} antes={antes} después={tras}")
+    idx_err = sh("exec", "-T", "db", "psql", "-U", "prestamos_app", "-d", "prestamos", "-At", "-c",
+                 "BEGIN; UPDATE equipo SET estado='ACTIVO' WHERE id_equipo=3;"
+                 " INSERT INTO prestamo (id_estudiante,id_equipo,fecha_limite) VALUES (1,3,now()+interval '1 day');"
+                 " ROLLBACK;", check=False)
+    check("INSERT directo de un 2.º préstamo abierto lo rechaza el índice único parcial",
+          "ux_prestamo_equipo_abierto" in idx_err.stderr, idx_err.stderr.strip().splitlines()[0] if idx_err.stderr else "")
 
     log("\n## 8. Concurrencia: 2 solicitudes simultáneas sobre un equipo libre")
     for ronda in range(1, 4):
