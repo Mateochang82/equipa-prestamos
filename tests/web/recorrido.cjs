@@ -56,7 +56,7 @@ async function esperarEscena(page, sel, ms = 15000) {
     await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => /\d/.test(document.querySelector('[data-live="disponibles"]').textContent));
     const esc = await esperarEscena(page, '#escenario');
-    check(`${a.n}px · portada: maqueta 3D del circuito`, esc && esc.live, JSON.stringify(esc && { live: esc.live, ms: esc.escena && esc.escena.msPorCuadro, llamadas: esc.escena && esc.escena.llamadas, fijado: esc.escena && esc.escena.pinned }));
+    check(`${a.n}px · portada: escena 3D del campus`, esc && esc.live, JSON.stringify(esc && { live: esc.live, ms: esc.escena && esc.escena.msPorCuadro, llamadas: esc.escena && esc.escena.llamadas, fijado: esc.escena && esc.escena.pinned }));
     await page.waitForTimeout(1600);
     await page.screenshot({ path: path.join(OUT, `${a.n}-01-portada.png`) });
     const anchoDoc = await page.evaluate(() => document.documentElement.scrollWidth);

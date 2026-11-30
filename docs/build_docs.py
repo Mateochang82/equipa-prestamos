@@ -295,7 +295,7 @@ def informe(path, er_png, arq_png):
               "pg_isready de db da éxito, y además la app reintenta la conexión al iniciar. En el primer arranque, "
               "PostgreSQL ejecuta en orden los scripts sql/01…07. Los datos viven en el volumen <b>pgdata</b>: "
               "<i>docker compose down</i> (sin -v) y la recreación de contenedores los conservan, y "
-              "<i>down -v</i> los reinicia. La misma app sirve la web <b>Equipa</b> (portada con una maqueta 3D del circuito del préstamo y consola con almacén 3D), sin CDN y con CSP estricta. Las credenciales de demostración se pueden cambiar con un archivo .env "
+              "<i>down -v</i> los reinicia. La misma app sirve la web <b>Equipa</b> (portada con una escena 3D del campus del préstamo y consola con almacén 3D), sin CDN y con CSP estricta. Las credenciales de demostración se pueden cambiar con un archivo .env "
               "(.env.example). La API no usa el superusuario: se conecta con el rol <b>prestamos_api</b> (sql/07_roles.sh), que no puede alterar ni borrar la bitácora. Todas las consultas son parametrizadas, y cada petición es una transacción: "
               "psycopg hace COMMIT al terminar bien y ROLLBACK si ocurre un error.", body),
           Paragraph("Endpoints REST (documentación interactiva en /docs)", h2),
@@ -425,7 +425,7 @@ def presentacion(path, er_png, arq_png):
     # 10 Demo
     s = slide("5 · Demo en vivo (4 min)", "Ponente 5")
     text(s, 0.6, 1.3, 12, 5.8, [
-        "1. Portada: maqueta 3D del circuito; recorrido por los seis pasos con su regla",
+        "1. Portada: campus 3D; recorrido por los seis lugares con su regla de la base",
         "2. Panel: prioridades y préstamos con atraso (vista + fn_dias_atraso)",
         "3. Almacén 3D: girar, filtrar «Con atraso» y abrir la ficha de un equipo",
         "4. Inventario: registrar DEMO-<hora> (POST /equipos, 201)",
@@ -441,7 +441,7 @@ def presentacion(path, er_png, arq_png):
         s = slide("5 · Equipa: la web del sistema", "Ponente 5")
         s.shapes.add_picture(os.path.join(cap, "1440-01-portada.png"), Inches(0.5), Inches(1.25), width=Inches(6.05))
         s.shapes.add_picture(os.path.join(cap, "1440-04-almacen.png"), Inches(6.78), Inches(1.25), width=Inches(6.05))
-        text(s, 0.5, 5.15, 6.05, 1.9, ["Portada: maqueta 3D del circuito del préstamo, con las cifras de la base en vivo.",
+        text(s, 0.5, 5.15, 6.05, 1.9, ["Portada: campus 3D del préstamo; los casilleros son los equipos reales de la base.",
              "Sin CDN: funciona sin internet; Three.js va incluido en el repositorio."], 14)
         text(s, 6.78, 5.15, 6.05, 1.9, ["Almacén 3D: un objeto por equipo, coloreado por su estado real.",
              "Arrastrar para girar, clic para abrir la ficha y filtrar por estado."], 14)

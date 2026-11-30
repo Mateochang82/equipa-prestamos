@@ -8,15 +8,15 @@ import { abrirEquipo, devolver, timeline } from './equipo.js';
 const S = 15, CX = 110, CY = 58;
 const P = (x, y, z) => [CX + (x - z) * 0.866 * S, CY + (x + z) * 0.5 * S - y * S];
 const pts = (a) => a.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-function caja(x, y, z, w, h, d, [top, left, right], stroke = '#2b4140') {
+function caja(x, y, z, w, h, d, [top, left, right], stroke = '#1b2a41') {
   const v = (dx, dy, dz) => P(x + dx, y + dy, z + dz);
   return `<polygon points="${pts([v(0, h, 0), v(w, h, 0), v(w, h, d), v(0, h, d)])}" fill="${top}" stroke="${stroke}" stroke-width=".8" stroke-linejoin="round"/>`
     + `<polygon points="${pts([v(0, 0, d), v(w, 0, d), v(w, h, d), v(0, h, d)])}" fill="${left}" stroke="${stroke}" stroke-width=".8" stroke-linejoin="round"/>`
     + `<polygon points="${pts([v(w, 0, 0), v(w, 0, d), v(w, h, d), v(w, h, 0)])}" fill="${right}" stroke="${stroke}" stroke-width=".8" stroke-linejoin="round"/>`;
 }
-const PAPEL = ['#fbfdfb', '#e3ece6', '#cfdcd3'], METAL = ['#93adb1', '#6f8a8e', '#587177'], MENTA = ['#c3f3e2', '#7fd8b9', '#5fb99a'];
-const AMBAR = ['#ffdcae', '#ffbe74', '#e09a48'], CORAL = ['#f6c4b6', '#ed9b86', '#c97c69'], KRAFT = ['#d9bb91', '#bf9a68', '#a07d50'], OSCURO = ['#3d555c', '#1c2c31', '#142024'];
-const base = () => caja(-3.2, 0, -1.6, 6.4, 0.35, 3.2, ['#e8f0ea', '#c8d7ce', '#d6e2da']);
+const PAPEL = ['#fbfaf7', '#e6e2d8', '#d4cfc2'], METAL = ['#a7b3c2', '#7d8aa0', '#5b6a80'], MENTA = ['#a9e8e3', '#5fd0c8', '#14a3a1'];
+const AMBAR = ['#ffd9a3', '#f0a046', '#c98232'], CORAL = ['#f8c9c0', '#ef8f80', '#c8574a'], KRAFT = ['#d9bb91', '#b88a5a', '#8a6440'], OSCURO = ['#3a4659', '#1b2a41', '#0b1424'];
+const base = () => caja(-3.2, 0, -1.6, 6.4, 0.35, 3.2, ['#f1eee7', '#d6d1c5', '#e3dfd5']);
 const DIBUJOS = {
   disponibles: () => base() + caja(-2.2, 0.35, -0.6, 0.15, 2.6, 0.15, METAL) + caja(1.9, 0.35, -0.6, 0.15, 2.6, 0.15, METAL)
     + caja(-2.2, 1.2, -0.7, 4.3, 0.12, 1.2, METAL) + caja(-2.2, 2.3, -0.7, 4.3, 0.12, 1.2, METAL)

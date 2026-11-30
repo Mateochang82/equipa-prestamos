@@ -6,18 +6,18 @@ Abrir: <http://localhost:8000/> (portada) · <http://localhost:8000/#/panel> (co
 
 ## Encargo y referencia
 
-Se pidió una página profesional, vendible a otras instituciones, con 3D, movimiento e interacción. Debía usar lo ya construido (base de datos, API y reglas) y **parecerse a ACM Systems**: la plataforma de operaciones del Seminario (`SEMINARIO/FERIA_OPERACIONES`). De ese proyecto se tomaron, adaptados al dominio de préstamos:
+Se pidió una página profesional y vendible, **en 3D y con mucha interacción, como ACM Systems** (`SEMINARIO/FERIA_OPERACIONES`). Debía usar lo ya construido (base de datos, API y reglas). El usuario aclaró después que lo importante era el tipo de experiencia 3D, no copiar la maqueta. La primera versión, que sí calcaba la identidad y la maqueta de ACM, quedó etiquetada en git como `version-estilo-acm`.
 
-| De ACM Systems | En Equipa | Archivo |
+**De ACM Systems se conservan los recursos de interacción:** una escena viva que gira sola y responde al cursor; un recorrido fijado con scroll nativo, en el que la cámara viaja de estación en estación; un selector de seis pasos y «Reproducir recorrido»; clic en una estación de la escena; acciones en bucle en la estación activa; un laboratorio interactivo; ventanas con datos y un póster de respaldo sin WebGL. El controlador de la portada (`js/portada.js`) adapta esa lógica.
+
+**Lo propio de Equipa:**
+
+| Parte | Diseño | Archivo |
 |---|---|---|
-| Identidad: grafito `#0f1719`, menta `#9ee6ce`, ámbar `#ffbe74`, coral `#ed9b86`; IBM Plex Sans y Sans Condensed (OFL, servidas localmente) | La misma paleta y tipografía en la portada y en la consola | `css/app.css`, `fonts/` |
-| «El circuito de la operación»: maqueta 3D con seis estaciones sobre un riel, radios a un núcleo y una unidad que recorre el circuito | **«El circuito del préstamo»**. Las estaciones son Catálogo, Solicitud, Préstamo (lector y candado = `FOR UPDATE`), En uso (portátil con la **pantalla en vivo** y reloj del plazo), Devolución (buzón) y Bitácora (registros y sello). El núcleo es la base de datos y lleva la marca de Equipa. El portátil cambia de estado: disponible (contorno menta), prestado (ámbar), con atraso (coral), devuelto (menta) y registrado (tarjeta sellada) | `js/escena-circuito.js` |
-| Recorrido fijado con scroll nativo, selector de seis pasos, «Reproducir recorrido», clic en una estación | Igual. Cada paso muestra la **regla de la base** que lo sostiene y una cifra en vivo | `js/portada.js`, `index.html` |
-| «El mismo sistema, tres maneras de verlo» | «El mismo registro, tres maneras de verlo»: Almacén, Préstamos activos y Bitácora, **leídos en vivo de la API** (solo lectura) | `js/portada.js` |
-| Laboratorio con deslizadores | Laboratorio de concurrencia: 2–24 solicitudes simultáneas, de las que una se acepta y las demás reciben 409. Es un ejemplo en el navegador; la prueba real contra la base está en Consola → Sistema | `js/portada.js` |
-| Aplicación: barra grafito con pestañas subrayadas en menta, fondo papel menta, tira de estaciones con dibujos isométricos, «Qué necesita atención» y «Qué se recomienda» | Igual en el Panel, con los conteos reales (disponibles, prestados, con atraso, mantenimiento, de baja, eventos de hoy) | `js/views/panel.js` |
-
-La escena 3D se adaptó del código de la maqueta de ACM Systems (`static/modulos/escena3d.js`), un proyecto del mismo estudio, sobre Three.js 0.180.0. Se cambiaron las estaciones, la unidad, el núcleo y la marca, y se agregó la pantalla en vivo.
+| Identidad | La paleta del informe y las diapositivas: azul noche `#0b1424`/`#1b2a41`, verde azulado `#14a3a1`/`#5fd0c8` y ámbar `#f0a046`/`#ffc073`, sobre papel cálido `#f5f3ee`. Titulares en **Instrument Serif** (con cursiva verde azulada) y texto en **Instrument Sans**, las dos con licencia OFL y servidas localmente. Botones píldora ámbar | `css/app.css`, `fonts/` |
+| Escena 3D **«El campus del préstamo»** | Una isla flotante con sendero, árboles, fuente, faroles y luciérnagas. Seis lugares: la **biblioteca**, cuya pared de casilleros representa los **equipos reales de la base**, cada uno con el color de su estado (los atrasados laten); el **kiosco** de solicitud; el **mostrador** con candado (`FOR UPDATE`); la **zona de estudio**, con el portátil que muestra las cifras en vivo y la torre del reloj del plazo; el **buzón** de devolución; y la **torre de la base de datos**, con los registros de la bitácora. Un **estudiante** recorre el sendero con el portátil, que cambia de color: disponible, prestado, con atraso y devuelto. Los carteles flotantes nombran cada lugar | `js/escena-campus.js` |
+| Secciones | «Lo que la base sabe, ahora mismo», con pestañas horizontales sobre una ventana en vivo; el laboratorio invertido (sección oscura con tarjeta clara); y las cifras del proyecto con preguntas frecuentes | `index.html`, `js/portada.js` |
+| Consola | Barra azul noche con pestañas subrayadas en ámbar, titulares serif, tira de estaciones isométricas con la paleta propia, «Qué necesita atención» y «Qué se recomienda» | `js/views/panel.js` |
 
 ## Oficina de *your IdeA*
 
@@ -36,7 +36,7 @@ Se siguió la oficina (`D:\Mateo\YOUR iDEa\docs\oficina\RUTAS.md`) en la ruta **
 | Hallazgo | Estado |
 |---|---|
 | El almacén 3D se veía pequeño y con niebla en celular | Las estanterías se acomodan en cuadrícula según la proporción (2 columnas en celular, 3 + 2 en escritorio). El encuadre usa el ancho y el alto, y la niebla se ajusta a la distancia de la cámara |
-| El 3D de la portada se cortaba contra un borde invisible | Ya no aplica: la portada nueva es la maqueta de ACM sobre un escenario fijo a pantalla completa |
+| El 3D de la portada se cortaba contra un borde invisible | Ya no aplica: la escena actual ocupa un escenario fijo a pantalla completa |
 | «Devolver» quedaba recortado en la tabla del panel y el selector del historial desbordaba | El panel ahora muestra una lista de atención con botones visibles; los campos tienen `width: 100%` y `min-width: 0` |
 | Las vistas operativas mostraban nombres internos de la base | Solo quedan en Sistema, en el recorrido de la portada (donde explican la regla) y en las ventanas de la consola |
 | «01» repetido en «Para quién» y otros detalles de la versión anterior | Ya no aplica: esas secciones se rediseñaron |
@@ -72,7 +72,7 @@ Se siguió la oficina (`D:\Mateo\YOUR iDEa\docs\oficina\RUTAS.md`) en la ruta **
 |---|---|---|
 | Recorrido en navegador (Chromium 1254 sin interfaz, GPU AMD Radeon 780M) | `node tests/web/recorrido.cjs` contra un proyecto Compose aislado | Ver el último `tests/resultados/web_*.md` y `docs/web/capturas/` (1440, 1024 y 390 px) |
 | Aceptación (API, web servida por `app`, sin recursos externos, hash de Three.js) | `python tests/acceptance.py` | Ver el último `tests/resultados/aceptacion_*.md` |
-| Rendimiento de la maqueta | `document.querySelector('#escenario').escena` | 1440 × 900: unas 142 llamadas de dibujo, unos 17.800 triángulos, sombras activas y 2,6–2,9 ms de CPU por cuadro una vez estable |
+| Rendimiento de la escena del campus | `document.querySelector('#escenario').escena` | 1440 × 900: unas 211 llamadas de dibujo, unos 9.600 triángulos, sombras activas y unos 2,7 ms de CPU por cuadro una vez estable |
 
 ## Pendiente de verificar
 
@@ -80,4 +80,4 @@ Se siguió la oficina (`D:\Mateo\YOUR iDEa\docs\oficina\RUTAS.md`) en la ruta **
 - Un computador modesto, para comprobar que el regulador de calidad actúa.
 - Un lector de pantalla.
 - El computador del aula: antes de la clase, con internet, ejecutar `docker compose up -d --build --wait`; la demo después funciona sin red.
-- Un póster de respaldo renderizado desde la propia maqueta. Ahora es un SVG simplificado que se ve mientras carga el 3D o si no hay WebGL.
+- Un póster de respaldo renderizado desde la propia escena. Ahora es un SVG simplificado de la isla que se ve mientras carga el 3D o si no hay WebGL.

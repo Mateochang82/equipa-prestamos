@@ -23,7 +23,7 @@ export async function iniciarAlmacen(box, { equipos, categorias, alElegir, alPas
   const calidad = nivelCalidad(gl);
   const renderer = crearRenderer(THREE, canvas, gl, calidad);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x0f1719, 14, 30);   // se ajusta a la distancia de la cámara en cada cuadro
+  scene.fog = new THREE.Fog(0x0b1424, 14, 30);   // se ajusta a la distancia de la cámara en cada cuadro
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
   const desechables = [];
   const keep = (x) => { desechables.push(x); return x; };
@@ -293,9 +293,9 @@ function texturaPiso(THREE) {
   const s = 1024, c = document.createElement('canvas'); c.width = c.height = s;
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  grad.addColorStop(0, 'rgba(34,56,64,.95)'); grad.addColorStop(0.6, 'rgba(20,35,42,.7)'); grad.addColorStop(1, 'rgba(15,23,25,0)');
+  grad.addColorStop(0, 'rgba(36,58,88,.95)'); grad.addColorStop(0.6, 'rgba(19,33,58,.7)'); grad.addColorStop(1, 'rgba(11,20,36,0)');
   g.fillStyle = grad; g.fillRect(0, 0, s, s);
-  g.strokeStyle = 'rgba(158,230,206,.13)'; g.lineWidth = 2;
+  g.strokeStyle = 'rgba(95,208,200,.12)'; g.lineWidth = 2;
   for (let i = 0; i <= s; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, s); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(s, i); g.stroke(); }
   g.globalCompositeOperation = 'destination-in';
   const mask = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); mask.addColorStop(0, '#000'); mask.addColorStop(0.75, 'rgba(0,0,0,.6)'); mask.addColorStop(1, 'rgba(0,0,0,0)');
@@ -308,7 +308,7 @@ function texturaRotulo(THREE, nombre, n) {
   const w = 512, h = 128, c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(15,23,25,.85)'; rr(g, 4, 14, w - 8, h - 28, 14); g.fill();
-  g.strokeStyle = 'rgba(158,230,206,.6)'; g.lineWidth = 3; rr(g, 4, 14, w - 8, h - 28, 14); g.stroke();
+  g.strokeStyle = 'rgba(95,208,200,.6)'; g.lineWidth = 3; rr(g, 4, 14, w - 8, h - 28, 14); g.stroke();
   g.fillStyle = '#eef5f1'; g.font = `600 50px ${FUENTE}`; g.textBaseline = 'middle'; g.textAlign = 'center';
   g.fillText(`${nombre} · ${n}`, w / 2, h / 2 + 2);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;

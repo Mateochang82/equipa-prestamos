@@ -17,8 +17,8 @@ export function iniciarPortada() {
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const stage = $('#escenario');
   const journey = $('#recorrido');
-  const canvas = stage.querySelector('.acm-stage-canvas');
-  const poster = stage.querySelector('.acm-poster');
+  const canvas = stage.querySelector('.eq-stage-canvas');
+  const poster = stage.querySelector('.eq-poster');
   const flowButtons = $$('[data-step]');
   const flowPanels = $$('[data-flow]');
   const flowProgress = $('[data-flow-progress]');
@@ -29,8 +29,8 @@ export function iniciarPortada() {
 
   function switchPanel(button, buttons, panels, target, animate) {
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-    panels.forEach((p) => { p.hidden = p !== target; p.classList.remove('acm-switched'); });
-    if (animate && !reduced.matches) { target.classList.add('acm-switched'); target.addEventListener('animationend', () => target.classList.remove('acm-switched'), { once: true }); }
+    panels.forEach((p) => { p.hidden = p !== target; p.classList.remove('eq-switched'); });
+    if (animate && !reduced.matches) { target.classList.add('eq-switched'); target.addEventListener('animationend', () => target.classList.remove('eq-switched'), { once: true }); }
   }
   function showStage(i, animate) {
     if (i === current) return;
@@ -106,11 +106,11 @@ export function iniciarPortada() {
     if (new URLSearchParams(location.search).get('3d') === '0' || !supportsWebGL()) return;
     try {
       performance.mark('maqueta:carga');
-      const [THREE, mod] = await Promise.all([cargarThree(), import('./escena-circuito.js')]);
+      const [THREE, mod] = await Promise.all([cargarThree(), import('./escena-campus.js')]);
       stage.classList.add('is-3d');
       pinned = !reduced.matches;
       stage.classList.toggle('is-pinned', pinned);
-      scene = mod.createCircuito(THREE, canvas, { still: reduced.matches, onLost: fallback });
+      scene = mod.createCampus(THREE, canvas, { still: reduced.matches, onLost: fallback });
       play.hidden = false;
       layoutScene(); vivo();
       if (!document.hidden && activa) scene.start();
@@ -131,7 +131,7 @@ export function iniciarPortada() {
   function readPointer() {
     const e = pointerEvent; pointerEvent = null;
     if (!scene || !e) return;
-    const blocked = e.target.closest('a, button, .acm-flow-panel, .acm-hero-copy');
+    const blocked = e.target.closest('a, button, .eq-flow-panel, .eq-hero-copy');
     const i = blocked ? -1 : scene.pick(e.clientX, e.clientY);
     scene.setHover(i);
     stage.classList.toggle('can-pick', i >= 0);
@@ -140,7 +140,7 @@ export function iniciarPortada() {
   stage.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; if (!pointerEvent) requestAnimationFrame(readPointer); pointerEvent = e; });
   stage.addEventListener('pointerleave', () => { if (scene) { scene.setHover(-1); scene.setPointer(0, 0); } stage.classList.remove('can-pick'); });
   stage.addEventListener('click', (e) => {
-    if (!scene || e.target.closest('a, button, .acm-flow-panel')) return;
+    if (!scene || e.target.closest('a, button, .eq-flow-panel')) return;
     const i = scene.pick(e.clientX, e.clientY);
     if (i < 0) return;
     stopPlay(false);
@@ -161,7 +161,7 @@ export function iniciarPortada() {
   function vivo() {
     if (!store.cargadoEn) return;
     const k = kpis();
-    if (scene) scene.setLive({ disponibles: k.disponibles, activos: k.activos, vencidos: k.vencidos, total: k.total });
+    if (scene) scene.setLive({ disponibles: k.disponibles, activos: k.activos, vencidos: k.vencidos, total: k.total, estados: store.equipos.slice(0, 20).map(estadoEquipo) });
     const set = (i, txt) => { const n = document.querySelector(`[data-paso-live="${i}"]`); if (n) n.textContent = txt; };
     set(0, `Ahora: ${k.disponibles} de ${k.total} equipos disponibles.`);
     set(1, `Ahora: ${store.salud?.estudiantes_activos ?? '—'} estudiantes habilitados para pedir.`);
@@ -174,18 +174,18 @@ export function iniciarPortada() {
   function pintarVentanas(k) {
     const pct = k.total ? Math.round((k.disponibles / k.total) * 100) : 0;
     $('#preview-almacen').innerHTML = `
-      <div class="acm-panel-heading"><p>vw_catalogo_equipos · ${store.categorias.length} categorías</p><h3>Cada equipo tiene su estado.</h3></div>
-      <div class="acm-big"><div><span>Disponibles ahora</span><strong>${k.disponibles}<small>de ${k.total}</small></strong></div><p>${pct} % del inventario está en el estante. La disponibilidad se calcula con cada consulta.</p></div>
-      <div class="acm-tiles">${store.equipos.slice(0, 15).map((e) => { const s = estadoEquipo(e); return `<div class="acm-tile is-${s}"><b>${esc(e.codigo_inventario)}</b>${esc(ESTADOS[s].txt)}<i></i></div>`; }).join('')}</div>`;
+      <div class="eq-panel-heading"><p>vw_catalogo_equipos · ${store.categorias.length} categorías</p><h3>Cada equipo tiene su estado.</h3></div>
+      <div class="eq-big"><div><span>Disponibles ahora</span><strong>${k.disponibles}<small>de ${k.total}</small></strong></div><p>${pct} % del inventario está en el estante. La disponibilidad se calcula con cada consulta.</p></div>
+      <div class="eq-tiles">${store.equipos.slice(0, 15).map((e) => { const s = estadoEquipo(e); return `<div class="eq-tile is-${s}"><b>${esc(e.codigo_inventario)}</b>${esc(ESTADOS[s].txt)}<i></i></div>`; }).join('')}</div>`;
     const act = [...store.activos].sort((a, b) => b.dias_atraso - a.dias_atraso);
     $('#preview-prestamos').innerHTML = `
-      <div class="acm-panel-heading"><p>vw_prestamos_activos · fn_dias_atraso</p><h3>Quién tiene qué, y hasta cuándo.</h3></div>
-      <div class="acm-big"><div><span>Préstamos activos</span><strong>${k.activos}<small>${k.vencidos} con atraso</small></strong></div><p>Ordenados por días de atraso, calculados para hoy.</p></div>
-      <ul class="acm-list">${act.slice(0, 5).map((p) => `<li><div><strong>${esc(p.estudiante)}</strong><span>${esc(p.codigo_inventario)} · ${esc(p.equipo)} · vence ${relativo(p.fecha_limite)}</span></div>${p.vencido ? `<span class="chip chip-late">${p.dias_atraso} d de atraso</span>` : '<span class="chip chip-busy">Al día</span>'}</li>`).join('') || '<li><div><strong>No hay préstamos activos</strong><span>Todos los equipos están en el estante.</span></div></li>'}</ul>`;
+      <div class="eq-panel-heading"><p>vw_prestamos_activos · fn_dias_atraso</p><h3>Quién tiene qué, y hasta cuándo.</h3></div>
+      <div class="eq-big"><div><span>Préstamos activos</span><strong>${k.activos}<small>${k.vencidos} con atraso</small></strong></div><p>Ordenados por días de atraso, calculados para hoy.</p></div>
+      <ul class="eq-list">${act.slice(0, 5).map((p) => `<li><div><strong>${esc(p.estudiante)}</strong><span>${esc(p.codigo_inventario)} · ${esc(p.equipo)} · vence ${relativo(p.fecha_limite)}</span></div>${p.vencido ? `<span class="chip chip-late">${p.dias_atraso} d de atraso</span>` : '<span class="chip chip-busy">Al día</span>'}</li>`).join('') || '<li><div><strong>No hay préstamos activos</strong><span>Todos los equipos están en el estante.</span></div></li>'}</ul>`;
     $('#preview-bitacora').innerHTML = `
-      <div class="acm-panel-heading"><p>evento_prestamo · escrita por triggers</p><h3>Cada paso deja su huella.</h3></div>
-      <div class="acm-big"><div><span>Eventos registrados</span><strong>${store.salud?.eventos ?? '—'}</strong></div><p>Apertura y devolución, una sola vez por préstamo.</p></div>
-      <ul class="acm-list">${store.eventos.slice(0, 5).map((e) => `<li><div><strong>${e.tipo === 'DEVOLUCION' ? 'Devolución' : 'Préstamo'} #${e.id_prestamo} · ${esc(e.codigo_inventario)}</strong><span>${esc(e.estudiante)} · ${fechaHora(e.fecha_evento)} · ${esc(e.usuario_bd)}</span></div><span class="chip ${e.tipo === 'DEVOLUCION' ? 'chip-ok' : 'chip-busy'}">${e.tipo}</span></li>`).join('')}</ul>`;
+      <div class="eq-panel-heading"><p>evento_prestamo · escrita por triggers</p><h3>Cada paso deja su huella.</h3></div>
+      <div class="eq-big"><div><span>Eventos registrados</span><strong>${store.salud?.eventos ?? '—'}</strong></div><p>Apertura y devolución, una sola vez por préstamo.</p></div>
+      <ul class="eq-list">${store.eventos.slice(0, 5).map((e) => `<li><div><strong>${e.tipo === 'DEVOLUCION' ? 'Devolución' : 'Préstamo'} #${e.id_prestamo} · ${esc(e.codigo_inventario)}</strong><span>${esc(e.estudiante)} · ${fechaHora(e.fecha_evento)} · ${esc(e.usuario_bd)}</span></div><span class="chip ${e.tipo === 'DEVOLUCION' ? 'chip-ok' : 'chip-busy'}">${e.tipo}</span></li>`).join('')}</ul>`;
   }
   onChange(vivo); vivo();
 

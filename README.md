@@ -2,7 +2,7 @@
 
 Proyecto final de **Bases de Datos (curso 2424, Universidad del Norte)**. Es un sistema para prestar equipos físicos (portátiles, tabletas, cámaras, proyectores y kits IoT) a estudiantes. Las reglas de negocio viven en **PostgreSQL 16** (funciones, procedimientos, vistas y triggers) y una **API REST en FastAPI** las expone. Todo corre en dos contenedores (`app` y `db`) orquestados con **Docker Compose**.
 
-Encima de la API está **Equipa**, la web del producto, que sirve el mismo contenedor `app`. Su diseño sigue el lenguaje de ACM Systems (grafito, menta, ámbar y coral, con tipografía IBM Plex). Tiene una portada con una **maqueta 3D del circuito del préstamo** (seis estaciones y un recorrido guiado con scroll) y una consola de operación con panel, **almacén 3D interactivo**, inventario, asistente de préstamos, historial y una prueba de concurrencia en vivo. Funciona sin internet: no usa CDN y Three.js va incluido en el repositorio. La ficha técnica está en [docs/WEB.md](docs/WEB.md).
+Encima de la API está **Equipa**, la web del producto, que sirve el mismo contenedor `app`. Tiene identidad propia (la paleta del informe, Instrument Serif e Instrument Sans) y el mismo tipo de interacción 3D que ACM Systems. La portada es una **escena 3D del campus del préstamo**: una isla flotante con seis lugares y un recorrido guiado con scroll. En la pared de casilleros de la biblioteca, cada casillero es un equipo real de la base. Además hay una consola de operación con panel, **almacén 3D interactivo**, inventario, asistente de préstamos, historial y una prueba de concurrencia en vivo. Funciona sin internet: no usa CDN y Three.js va incluido en el repositorio. La ficha técnica está en [docs/WEB.md](docs/WEB.md).
 
 | Entregable | Ruta |
 |---|---|
@@ -74,7 +74,7 @@ La respuesta esperada es `{"status":"ok","database":"prestamos","version":"Postg
 
 ## Usar la web
 
-Abre http://localhost:8000. La portada muestra la maqueta 3D del circuito del préstamo y las cifras en vivo. Más abajo están el recorrido por los seis pasos (cada uno con la regla de la base que lo sostiene), tres ventanas de la consola con datos en vivo, un laboratorio de concurrencia y las preguntas frecuentes. **Abrir consola** lleva a la operación:
+Abre http://localhost:8000. La portada muestra el campus 3D, con los casilleros de la biblioteca en vivo, y las cifras de la base. Más abajo están el recorrido por los seis pasos (cada uno con la regla de la base que lo sostiene), tres ventanas de la consola con datos en vivo, un laboratorio de concurrencia y las preguntas frecuentes. **Abrir consola** lleva a la operación:
 
 | Vista | Qué permite |
 |---|---|
