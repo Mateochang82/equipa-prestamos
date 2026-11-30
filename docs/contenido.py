@@ -120,6 +120,7 @@ OBJETOS = [
 ]
 
 ENDPOINTS = [
+    ("GET", "/  (web Equipa)", "Portada 3D y consola, servidas por app con CSP y sin CDN"),
     ("GET", "/health", "Consulta real a PostgreSQL (versión, número de tablas y vistas)"),
     ("GET", "/equipos[?disponible=]", "Catálogo (vw_catalogo_equipos)"),
     ("GET", "/equipos/{id}", "Un equipo; 404 si no existe"),
@@ -133,5 +134,5 @@ ENDPOINTS = [
     ("GET", "/prestamos/{id}/eventos", "Bitácora escrita por los triggers"),
     ("GET", "/prestamos/activos", "Reporte vw_prestamos_activos"),
     ("GET", "/reportes/catalogo", "Disponibles por categoría"),
-    ("GET", "/categorias, /estudiantes", "Catálogos de apoyo"),
+    ("GET", "/categorias, /estudiantes, /eventos/recientes", "Catálogos de apoyo y actividad reciente"),
 ]

@@ -2,11 +2,14 @@
 
 Proyecto final de **Bases de Datos (curso 2424, Universidad del Norte)**. Es un sistema para prestar equipos físicos (portátiles, tabletas, cámaras, proyectores y kits IoT) a estudiantes. Las reglas de negocio viven en **PostgreSQL 16** (funciones, procedimientos, vistas y triggers) y una **API REST en FastAPI** las expone. Todo corre en dos contenedores (`app` y `db`) orquestados con **Docker Compose**.
 
+Encima de la API está **Equipa**, la web del producto, que sirve el mismo contenedor `app`. Tiene una portada con un portátil 3D cuya pantalla muestra los datos en vivo y una consola de operación con panel, **almacén 3D interactivo**, inventario, asistente de préstamos, historial y una prueba de concurrencia en vivo. Funciona sin internet: no usa CDN y Three.js va incluido en el repositorio. La ficha técnica está en [docs/WEB.md](docs/WEB.md).
+
 | Entregable | Ruta |
 |---|---|
 | Informe (5 páginas) | [docs/informe.pdf](docs/informe.pdf) |
 | Presentación | [docs/presentacion.pptx](docs/presentacion.pptx) |
 | Guion de la sustentación y demo | [docs/guion.md](docs/guion.md) |
+| Web Equipa (portada 3D + consola) | http://localhost:8000 · [docs/WEB.md](docs/WEB.md) · [capturas](docs/web/capturas/) |
 | Diagrama ER / arquitectura | [docs/diagrama_er.png](docs/diagrama_er.png) · [docs/arquitectura.png](docs/arquitectura.png) |
 | Bitácora de hitos y pruebas | [ESTADO.md](ESTADO.md) · [tests/resultados/](tests/resultados/) |
 
@@ -16,7 +19,8 @@ Proyecto final de **Bases de Datos (curso 2424, Universidad del Norte)**. Es un 
 docker-compose.yml        app + db, red "backend", volumen "pgdata"; solo app publica puerto
 .env.example              credenciales de demostración configurables
 app/Dockerfile            python:3.12-slim + requirements fijados
-app/src/main.py           API REST (FastAPI + psycopg 3, consultas parametrizadas)
+app/src/main.py           API REST (FastAPI + psycopg 3, consultas parametrizadas) + sirve la web con CSP
+app/web/                  web Equipa: index.html, css/, js/ (vistas y escenas 3D), vendor/three-0.180.0
 sql/01_schema.sql         6 tablas en 3FN, PK/FK/UK/CHECK, índice único parcial
 sql/02_functions.sql      fn_equipo_disponible, fn_dias_atraso
 sql/03_procedures.sql     sp_prestar_equipo, sp_devolver_equipo (CREATE PROCEDURE / CALL)
@@ -25,6 +29,8 @@ sql/05_triggers.sql       trg_prestamo_apertura, trg_prestamo_devolucion
 sql/06_seed.sql           datos ficticios de demostración
 sql/07_roles.sh           rol prestamos_api de la API (mínimo privilegio, no puede borrar la auditoría)
 tests/acceptance.py       prueba de aceptación de extremo a extremo (proyecto Compose aislado)
+tests/web/recorrido.cjs   recorrido de la web con Playwright (capturas, CSP, flujo completo por la interfaz)
+docker-compose.dev.yml    solo desarrollo: monta app/web en vivo
 scripts/demo.ps1 · .sh    demo por HTTP sin internet (PowerShell / curl)
 docs/                     informe, presentación, guion, diagramas y su generador
 ```
@@ -66,6 +72,21 @@ curl.exe http://localhost:8000/health
 
 La respuesta esperada es `{"status":"ok","database":"prestamos","version":"PostgreSQL 16.6","tablas":6,"vistas":2,...}`.
 
+## Usar la web
+
+Abre http://localhost:8000. La portada muestra el portátil 3D con las cifras en vivo, y **Abrir consola** lleva a la operación:
+
+| Vista | Qué permite |
+|---|---|
+| Panel | Prioridades, indicadores, préstamos activos con «Devolver», disponibilidad por categoría y actividad reciente |
+| Almacén 3D | Girar arrastrando, filtrar por estado, ver la ficha de un equipo al pasar el cursor y abrir su detalle con un clic |
+| Inventario | Registrar, editar, buscar, filtrar y eliminar equipos (si tienen historial, la base lo impide) |
+| Préstamos | Asistente estudiante → equipo disponible → plazo y lista de activos |
+| Historial | Bitácora de los triggers y atraso a una fecha de corte |
+| Sistema | Salud de la base, los 8 objetos y la prueba de concurrencia en vivo |
+
+`Ctrl + K` abre el buscador de equipos y acciones. La web no usa CDN, así que funciona sin internet una vez construida la imagen.
+
 ## Usar la API
 
 La documentación interactiva está en http://localhost:8000/docs (Swagger UI). **Ojo:** Swagger carga sus archivos desde un CDN, así que necesita internet. Sin conexión, usa los scripts de demo o curl.
@@ -84,6 +105,7 @@ La documentación interactiva está en http://localhost:8000/docs (Swagger UI). 
 | GET | `/prestamos/activos` · `/reportes/prestamos-activos` | Vista `vw_prestamos_activos` |
 | GET | `/reportes/catalogo` | Disponibles por categoría |
 | GET | `/categorias`, `/estudiantes` | Catálogos de apoyo |
+| GET | `/eventos/recientes?limite=` | Actividad reciente de la bitácora (para la consola) |
 
 Ejemplo en PowerShell:
 
@@ -100,6 +122,14 @@ powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -Pausa
 Con `-Pausa` el script espera Enter entre los pasos. Cada ejecución crea un equipo `DEMO-<hora>`, así que la demo se puede repetir. En Linux, macOS o Git Bash: `sh scripts/demo.sh`. El guion completo está en [docs/guion.md](docs/guion.md).
 
 ## Pruebas de aceptación
+
+Recorrido de la web en navegador (opcional; usa una instalación existente de Playwright, que no es dependencia del proyecto):
+
+```powershell
+$env:NODE_PATH="<carpeta con node_modules de Playwright>"; $env:BASE="http://localhost:8000"; node tests/web/recorrido.cjs
+```
+
+La prueba de la API:
 
 ```powershell
 python tests/acceptance.py

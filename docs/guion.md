@@ -49,25 +49,39 @@ La duración prevista es una propuesta. La única medición real hasta ahora es 
 
 Antes de la clase, con internet: `docker compose up -d --build --wait`. Así quedan descargadas las imágenes y construida la app. Durante la demo no hace falta internet.
 
-Opción principal, desde la terminal y sin internet:
+Opción principal: la web **Equipa** en http://localhost:8000. No usa CDN, así que funciona sin internet.
+
+| Paso | Dónde | Qué hacer | Qué decir | Lo que se ve |
+|---|---|---|---|---|
+| 1 | Portada (`#/`) | Mover el cursor sobre el portátil y bajar | La pantalla del portátil muestra lo que dice la base ahora mismo | Disponibles, activos y atrasos reales |
+| 2 | Consola → Panel | Clic en **Abrir la consola** | Vistas y funciones: `vw_prestamos_activos`, `fn_dias_atraso` | Prioridades, indicadores y préstamos con atraso |
+| 3 | Almacén 3D | Arrastrar, pasar el cursor y filtrar «Con atraso» | Cada objeto es un equipo físico, coloreado por su estado | Ficha del equipo y pulso rojo en los atrasados |
+| 4 | Inventario | **Registrar equipo** con código `DEMO-<hora>` | CRUD sobre la tabla `equipo` | Tarjeta nueva, «Disponible» |
+| 5 | Préstamos | Elegir estudiante, el equipo nuevo y el plazo → **Registrar préstamo** | `CALL sp_prestar_equipo` y el trigger de apertura | Aviso «Préstamo #N registrado» |
+| 6 | Sistema | **Lanzar a la vez** con 5 solicitudes sobre un equipo libre | `FOR UPDATE` + índice único parcial | 1 aceptada (201) y 4 rechazadas (409) |
+| 7 | Préstamos | **Devolver** el préstamo del paso 5 | `CALL sp_devolver_equipo`; el trigger registra la devolución una sola vez | Aviso «Devolución registrada» |
+| 8 | Historial | Elegir el préstamo y cambiar la fecha de corte | Bitácora escrita por triggers; `fn_dias_atraso` con fecha de corte | APERTURA y DEVOLUCION; atraso según la fecha |
+| 9 | Inventario | Abrir el equipo nuevo → **Eliminar** | La FK protege el historial | Aviso de error 409 (23503) |
+
+Respaldo desde la terminal, también sin internet (los mismos pasos por HTTP):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -Pausa
 ```
 
-| Paso | Llamada | Qué decir | Respuesta esperada |
-|---|---|---|---|
-| 1 | `GET /health` | La app consulta PostgreSQL por la red interna | 200, PostgreSQL 16.6, 6 tablas |
-| 2 | `GET /equipos` | Vista + función: disponibilidad calculada | 200; INV-POR-003 `disponible=False` (préstamo vencido) |
-| 3 | `POST /equipos` | CRUD: equipo nuevo `DEMO-<hora>` | 201 con `id_equipo` |
-| 4 | `POST /prestamos` | CALL sp_prestar_equipo con el id devuelto | 201 con `id_prestamo` |
-| 5 | `POST /prestamos` (mismo equipo) | Regla de un préstamo abierto | **409** `PR409 … ya tiene un préstamo abierto` |
-| 6 | `GET /prestamos/activos` | Vista multitabla con días de atraso | 200; préstamos 3 y 5 vencidos y el DEMO al día |
-| 7 | `POST /prestamos/{id}/devolucion` | CALL sp_devolver_equipo | 200, `dias_atraso: 0` |
-| 8 | `GET /prestamos/{id}/eventos` | Lo escribieron los triggers | APERTURA y DEVOLUCION |
-| 9 | `DELETE /equipos/{id}` | La FK protege el historial | **409** (23503) |
+| Paso | Llamada | Respuesta esperada |
+|---|---|---|
+| 1 | `GET /health` | 200, PostgreSQL 16.6, 6 tablas |
+| 2 | `GET /equipos` | 200; INV-POR-003 `disponible=False` |
+| 3 | `POST /equipos` | 201 con `id_equipo` |
+| 4 | `POST /prestamos` | 201 con `id_prestamo` |
+| 5 | `POST /prestamos` (mismo equipo) | **409** `PR409` |
+| 6 | `GET /prestamos/activos` | 200, con días de atraso |
+| 7 | `POST /prestamos/{id}/devolucion` | 200 |
+| 8 | `GET /prestamos/{id}/eventos` | APERTURA y DEVOLUCION |
+| 9 | `DELETE /equipos/{id}` | **409** (23503) |
 
-Alternativa con navegador (necesita internet porque Swagger usa CDN): http://localhost:8000/docs, siguiendo los mismos pasos. Plan C si falla la red de la sala: `sh scripts/demo.sh` desde Git Bash.
+La documentación Swagger (http://localhost:8000/docs) sí necesita internet, porque carga sus archivos desde un CDN. Plan C si falla la red de la sala: `sh scripts/demo.sh` desde Git Bash.
 
 Plan de contingencia si Docker no arranca en el aula: mostrar la evidencia guardada en [tests/resultados/](../tests/resultados/) y la diapositiva de pruebas, y explicar el problema conocido de Docker Desktop descrito en el README.
 
@@ -100,7 +114,7 @@ Plan de contingencia si Docker no arranca en el aula: mostrar la evidencia guard
 1. Instalar Docker Desktop y Git, y clonar el repositorio en la rama `claude/proyecto-final-prestamos`.
 2. **Con internet**, ejecutar `docker compose up -d --build --wait` para descargar las imágenes y construir la app.
 3. Ejecutar `python tests/acceptance.py` si hay Python. Debe terminar con todas las comprobaciones OK. Si no hay Python, basta con `curl.exe http://localhost:8000/health`.
-4. Desconectar la red y ejecutar `scripts\demo.ps1 -Pausa` para confirmar que la demo funciona sin internet.
+4. Desconectar la red, abrir http://localhost:8000 y recorrer los 9 pasos de la web; probar también `scripts\demo.ps1 -Pausa`. Las dos opciones deben funcionar sin internet.
 5. Cronometrar cada intervención y anotarla en la columna «Medido». Ajustar si el total pasa de 20 minutos.
 6. Proyectar la terminal con letra grande (Ctrl + rueda del ratón) y comprobar que se lee desde el fondo del salón.
 7. Antes de exponer: `docker compose up -d --wait`. Al terminar: `docker compose down` (sin `-v`).

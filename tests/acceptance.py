@@ -12,6 +12,7 @@ Uso (desde la raíz del repositorio):
 Resultado: imprime cada comprobación y guarda el informe en tests/resultados/.
 """
 import argparse
+import hashlib
 import concurrent.futures as cf
 import datetime as dt
 import json
@@ -129,6 +130,25 @@ def main():
     h = wait_http()
     check("GET /health consulta PostgreSQL", h.get("status") == "ok" and "PostgreSQL" in h.get("version", ""),
           f"{h.get('version')} tablas={h.get('tablas')} vistas={h.get('vistas')}")
+
+    log("\n## 2b. Web servida por app (sin CDN)")
+
+    def raw(path):
+        with urllib.request.urlopen(BASE + path, timeout=15) as r:
+            return r.status, r.headers, r.read()
+    st, hd, body = raw("/")
+    check("GET / devuelve la web Equipa con CSP estricta",
+          st == 200 and b"Equipa" in body and "script-src 'self'" in (hd.get("Content-Security-Policy") or ""),
+          f"{st} {hd.get('Content-Type')} csp={'sí' if hd.get('Content-Security-Policy') else 'no'}")
+    externos = [u for u in ("https://", "http://") if u.encode() in body.replace(b"http://www.w3.org", b"")]
+    check("La web no carga recursos externos (funciona sin internet)", not externos, externos or "solo rutas locales")
+    st, hd, lib = raw("/vendor/three-0.180.0/three.module.min.js")
+    check("Three.js 0.180.0 servido localmente con su SHA-256 registrado",
+          st == 200 and hashlib.sha256(lib).hexdigest() == "e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6",
+          f"{len(lib)} bytes")
+    st, ev = http("GET", "/eventos/recientes?limite=3")
+    check("GET /eventos/recientes (bitácora para la consola)", st == 200 and len(ev) == 3 and "usuario_bd" in ev[0],
+          f"{st} {len(ev) if isinstance(ev, list) else ev}")
 
     log("\n## 3. Esquema y catálogo SQL")
     tablas = psql("SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables"

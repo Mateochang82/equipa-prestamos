@@ -7,12 +7,14 @@ psycopg hace ROLLBACK y la base queda como estaba.
 """
 import os
 import time
+from pathlib import Path as FsPath
 from contextlib import contextmanager
 from datetime import date
 from typing import Annotated, Literal, Optional
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Path, Query, Response
+from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
+from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
@@ -45,6 +47,27 @@ app = FastAPI(
     version="1.0.0",
     description="Proyecto final Bases de Datos 2424 · Universidad del Norte",
 )
+
+# Web (consola Equipa) servida por este mismo contenedor: el cliente solo habla con app.
+WEB_DIR = FsPath(__file__).resolve().parent.parent / "web"
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
+       "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+
+
+@app.middleware("http")
+async def cabeceras_seguridad(request: Request, call_next):
+    """CSP estricta para la web propia; /docs (Swagger usa CDN) queda sin ella."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    if not request.url.path.startswith(("/docs", "/redoc", "/openapi.json")):
+        response.headers.setdefault("Content-Security-Policy", CSP)
+    if request.url.path.startswith("/vendor/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=604800, immutable")
+    else:
+        # Web y API se revalidan siempre (ETag): una versión nueva se ve al recargar.
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
 
 # SQLSTATE -> HTTP. PRxxx son códigos propios lanzados por procedimientos/triggers.
 SQLSTATE_HTTP = {
@@ -266,6 +289,23 @@ def devolver(id_prestamo: PrestamoId, d: Optional[DevolucionIn] = None):
         return {**row, "dias_atraso": res["p_dias_atraso"]}
 
 
+@app.get("/eventos/recientes", tags=["reportes"])
+def eventos_recientes(limite: int = Query(default=12, ge=1, le=100)):
+    """Actividad reciente de la bitácora (escrita por los triggers), con estudiante y equipo."""
+    with tx() as conn:
+        return conn.execute("""
+            SELECT ev.id_evento, ev.tipo, ev.fecha_evento, ev.detalle, ev.usuario_bd,
+                   p.id_prestamo, e.id_equipo, e.codigo_inventario,
+                   e.marca || ' ' || e.modelo AS equipo,
+                   s.nombres || ' ' || s.apellidos AS estudiante
+            FROM evento_prestamo ev
+            JOIN prestamo p USING (id_prestamo)
+            JOIN equipo e ON e.id_equipo = p.id_equipo
+            JOIN estudiante s ON s.id_estudiante = p.id_estudiante
+            ORDER BY ev.fecha_evento DESC, ev.id_evento DESC
+            LIMIT %s""", (limite,)).fetchall()
+
+
 @app.get("/prestamos/{id_prestamo}/eventos", tags=["préstamos"])
 def eventos_prestamo(id_prestamo: PrestamoId):
     with tx() as conn:
@@ -273,3 +313,8 @@ def eventos_prestamo(id_prestamo: PrestamoId):
                                 (id_prestamo,)).fetchone(), f"Préstamo {id_prestamo}")
         return conn.execute("SELECT * FROM evento_prestamo WHERE id_prestamo = %s"
                             " ORDER BY fecha_evento, id_evento", (id_prestamo,)).fetchall()
+
+
+# La web se monta al final: las rutas de la API declaradas arriba tienen prioridad.
+if WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

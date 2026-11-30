@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Equipa · Préstamos de equipos para campus</title>
+  <meta name="description" content="Equipa controla el inventario y los préstamos de equipos de una universidad: disponibilidad en vivo, préstamos sin duplicados y auditoría automática en PostgreSQL.">
+  <meta name="theme-color" content="#0a1322">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <div class="loadbar" data-loadbar aria-hidden="true"></div>
+
+  <!-- ============================================================ PORTADA -->
+  <div class="site" data-zone="inicio">
+    <header class="topnav" data-topnav>
+      <a class="brand" href="#/" aria-label="Equipa, inicio">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14a3a1"/><stop offset="1" stop-color="#0f7c80"/></linearGradient></defs><rect width="40" height="40" rx="11" fill="url(#bm)"/><rect x="10" y="10" width="17" height="4.2" rx="2.1" fill="#fff"/><rect x="10" y="17.9" width="12" height="4.2" rx="2.1" fill="#fff" opacity=".85"/><rect x="10" y="25.8" width="17" height="4.2" rx="2.1" fill="#fff"/><circle cx="30" cy="20" r="3.2" fill="#ffb35c"/></svg>
+        <span>Equipa<small>Préstamos para campus</small></span>
+      </a>
+      <nav aria-label="Secciones">
+        <a href="#como-funciona" data-scroll>Cómo funciona</a>
+        <a href="#reglas" data-scroll>Reglas</a>
+        <a href="#arquitectura" data-scroll>Arquitectura</a>
+        <a href="/docs" target="_blank" rel="noopener">API</a>
+      </nav>
+      <a class="btn btn-glass" href="#/panel">Abrir consola <svg class="icon"><use href="/img/iconos.svg#i-arrow"/></svg></a>
+    </header>
+
+    <main id="contenido-inicio">
+      <section class="hero" data-hero aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <span class="eyebrow">Préstamos de equipos para campus</span>
+          <h1 id="hero-title">Cada equipo, <em>en las manos correctas.</em></h1>
+          <p class="lead">Portátiles, cámaras, tabletas y kits con disponibilidad en vivo. Cada préstamo y cada devolución se registran en la base de datos, que impide prestar dos veces el mismo equipo y lleva su propia auditoría.</p>
+          <div class="hero-cta">
+            <a class="btn btn-accent btn-lg" href="#/panel">Abrir la consola <svg class="icon"><use href="/img/iconos.svg#i-arrow"/></svg></a>
+            <a class="btn btn-glass btn-lg" href="#como-funciona" data-scroll>Ver cómo funciona</a>
+          </div>
+          <div class="live-strip" aria-live="polite">
+            <div class="live-card"><b data-live="disponibles">—</b><span><i class="dot" aria-hidden="true"></i>Disponibles ahora</span></div>
+            <div class="live-card"><b data-live="activos">—</b><span>Préstamos activos</span></div>
+            <div class="live-card"><b data-live="vencidos">—</b><span>Con atraso</span></div>
+          </div>
+          <p class="live-note" data-live="nota">Conectando con la base de datos…</p>
+        </div>
+
+        <div class="stage" data-stage data-state="static">
+          <div class="stage-fallback" aria-hidden="true">
+            <svg viewBox="0 0 560 380"><defs><linearGradient id="fbScreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13233d"/><stop offset="1" stop-color="#0a1322"/></linearGradient><linearGradient id="fbBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dee6"/><stop offset="1" stop-color="#9aa4b3"/></linearGradient></defs><rect x="92" y="18" width="376" height="252" rx="16" fill="#2a3446"/><rect x="104" y="30" width="352" height="226" rx="8" fill="url(#fbScreen)"/><rect x="126" y="54" width="120" height="12" rx="6" fill="#5fd0c8"/><rect x="126" y="80" width="200" height="8" rx="4" fill="#3b4b66"/><rect x="126" y="122" width="40" height="104" rx="6" fill="#14a3a1"/><rect x="178" y="152" width="40" height="74" rx="6" fill="#14a3a1" opacity=".8"/><rect x="230" y="100" width="40" height="126" rx="6" fill="#e8912d"/><rect x="282" y="168" width="40" height="58" rx="6" fill="#14a3a1" opacity=".7"/><rect x="334" y="136" width="40" height="90" rx="6" fill="#ffb35c"/><path d="M40 286h480l-26 44H66z" fill="url(#fbBody)"/><rect x="40" y="276" width="480" height="14" rx="7" fill="#c4cbd6"/><rect x="236" y="279" width="88" height="6" rx="3" fill="#8f99a9"/></svg>
+          </div>
+          <div class="stage-loading" aria-hidden="true"></div>
+          <div class="stage-badge b1" aria-hidden="true"><b data-live="badge-total">—</b>equipos en inventario</div>
+          <div class="stage-badge b2" aria-hidden="true"><b data-live="badge-vencidos">—</b>préstamos con atraso</div>
+          <button class="btn btn-glass btn-sm motion-toggle" type="button" data-motion-toggle hidden aria-pressed="false">
+            <svg class="icon" data-motion-icon="pause"><use href="/img/iconos.svg#i-pause"/></svg>
+            <svg class="icon" data-motion-icon="play" hidden><use href="/img/iconos.svg#i-play"/></svg>
+            <span data-motion-label>Pausar movimiento</span>
+          </button>
+        </div>
+        <a class="scroll-cue" href="#como-funciona" data-scroll aria-label="Bajar a cómo funciona"><i></i>Desliza</a>
+      </section>
+
+      <section class="section" id="como-funciona" aria-labelledby="t-como">
+        <div class="section-head reveal">
+          <span class="eyebrow">Cómo funciona</span>
+          <h2 id="t-como">Del estante al estudiante en tres pasos, sin hojas de cálculo.</h2>
+          <p>La consola muestra lo que dice la base de datos en ese momento. Las reglas viven en PostgreSQL y se cumplen aunque el cambio no venga de la web.</p>
+        </div>
+        <div class="steps">
+          <article class="step tilt reveal" data-tilt>
+            <div class="ico"><svg class="icon icon-lg"><use href="/img/iconos.svg#i-grid"/></svg></div>
+            <h3>Catálogo vivo</h3>
+            <p>Cada equipo físico tiene su código de inventario. La disponibilidad no se guarda: la calcula <code>fn_equipo_disponible</code> y la entrega la vista <code>vw_catalogo_equipos</code>.</p>
+          </article>
+          <article class="step tilt reveal" data-tilt>
+            <div class="ico"><svg class="icon icon-lg"><use href="/img/iconos.svg#i-swap"/></svg></div>
+            <h3>Préstamo en un paso</h3>
+            <p><code>sp_prestar_equipo</code> valida al estudiante, bloquea el equipo y fija la fecha límite según la categoría. Si el equipo ya está prestado, responde <code>409</code>.</p>
+          </article>
+          <article class="step tilt reveal" data-tilt>
+            <div class="ico"><svg class="icon icon-lg"><use href="/img/iconos.svg#i-history"/></svg></div>
+            <h3>Devolución con bitácora</h3>
+            <p>Al devolver, un trigger registra el evento una sola vez y calcula los días de atraso con <code>fn_dias_atraso</code>. El historial no se puede editar desde la aplicación.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section section-dark" id="reglas" aria-labelledby="t-reglas">
+        <div class="section-head reveal">
+          <span class="eyebrow">Reglas que no se rompen</span>
+          <h2 id="t-reglas">Probado con solicitudes simultáneas, rollback y reinicios.</h2>
+          <p>Cifras de la prueba de aceptación automática del proyecto, ejecutada desde un clon limpio en un entorno aislado.</p>
+        </div>
+        <div class="rules">
+          <div class="rule reveal"><b>1<small>de 10</small></b><h3>Solicitudes simultáneas</h3><p>Diez peticiones a la vez sobre el mismo equipo libre: una se acepta y nueve reciben 409.</p></div>
+          <div class="rule reveal"><b>0</b><h3>Préstamos duplicados</h3><p>Un índice único parcial impide dos préstamos abiertos del mismo equipo, incluso con SQL directo.</p></div>
+          <div class="rule reveal"><b>2</b><h3>Eventos por préstamo</h3><p>Apertura y devolución, una vez cada una. El rol de la aplicación no puede borrarlas.</p></div>
+          <div class="rule reveal"><b>43<small>/43</small></b><h3>Comprobaciones OK</h3><p>CRUD, errores, transacciones, concurrencia y persistencia al recrear los contenedores.</p></div>
+        </div>
+      </section>
+
+      <section class="section" id="arquitectura" aria-labelledby="t-arq">
+        <div class="section-head reveal">
+          <span class="eyebrow">Arquitectura</span>
+          <h2 id="t-arq">Dos contenedores, una red privada y los datos a salvo.</h2>
+          <p>El navegador solo habla con la aplicación, que se conecta a la base por la red interna de Docker. El volumen conserva la información aunque se recreen los contenedores.</p>
+        </div>
+        <div class="arch reveal">
+          <div class="arch-node"><h3><svg class="icon"><use href="/img/iconos.svg#i-users"/></svg>Cliente</h3><ul><li>Esta web, sin CDN</li><li>PowerShell o curl</li><li>Cualquier sistema por la API REST</li></ul></div>
+          <div class="arch-link"><svg viewBox="0 0 46 18" aria-hidden="true"><path d="M2 9h38M34 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>HTTP :8000</span></div>
+          <div class="arch-node is-app"><h3><svg class="icon"><use href="/img/iconos.svg#i-server"/></svg>app · FastAPI</h3><ul><li>Sirve la web y la API</li><li>Consultas parametrizadas</li><li>Una transacción por petición</li><li>Rol sin privilegios de administrador</li></ul></div>
+          <div class="arch-link"><svg viewBox="0 0 46 18" aria-hidden="true"><path d="M2 9h38M34 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>db:5432</span></div>
+          <div class="arch-node is-db"><h3><svg class="icon"><use href="/img/iconos.svg#i-db"/></svg>db · PostgreSQL 16</h3><ul><li>6 tablas en tercera forma normal</li><li>2 funciones · 2 procedimientos</li><li>2 vistas · 2 triggers</li><li>Volumen persistente pgdata</li></ul></div>
+        </div>
+      </section>
+
+      <section class="section section-tight" aria-labelledby="t-quien">
+        <div class="section-head reveal">
+          <span class="eyebrow">Para quién</span>
+          <h2 id="t-quien">Para cualquier dependencia que preste equipos.</h2>
+        </div>
+        <div class="audience">
+          <article class="step tilt reveal" data-tilt><div class="ico"><svg class="icon icon-lg"><use href="/img/iconos.svg#i-book"/></svg></div><h3>Bibliotecas</h3><p>Portátiles y tabletas por horas o días, con el plazo que fija cada categoría.</p></article>
+          <article class="step tilt reveal" data-tilt><div class="ico"><svg class="icon icon-lg"><use href="/img/iconos.svg#i-flask"/></svg></div><h3>Laboratorios</h3><p>Kits IoT y equipos de práctica con historial completo de quién los tuvo y cuándo.</p></article>
+          <article class="step tilt reveal" data-tilt><div class="ico"><svg class="icon icon-lg"><use href="/img/iconos.svg#i-camera"/></svg></div><h3>Medios audiovisuales</h3><p>Cámaras y proyectores con alertas de atraso y estados de mantenimiento o baja.</p></article>
+        </div>
+      </section>
+
+      <div class="cta-band reveal">
+        <div>
+          <h2>Mira tu inventario en 3D y presta un equipo en segundos.</h2>
+          <p>La consola usa los mismos datos y las mismas reglas que la base. Nada de lo que ves es una maqueta.</p>
+        </div>
+        <div class="hero-cta is-flat">
+          <a class="btn btn-accent btn-lg" href="#/almacen">Ver el almacén 3D <svg class="icon"><use href="/img/iconos.svg#i-cube"/></svg></a>
+          <a class="btn btn-glass btn-lg" href="#/panel">Abrir la consola</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span><b>Equipa</b> · Proyecto final de Bases de Datos (curso 2424), Universidad del Norte, 2026.</span>
+      <span>PostgreSQL 16 · FastAPI · Docker Compose · Three.js</span>
+    </footer>
+  </div>
+
+  <!-- ============================================================ CONSOLA -->
+  <div class="console" data-zone="consola" hidden>
+    <aside class="sidebar" data-sidebar aria-label="Navegación de la consola">
+      <a class="brand" href="#/" aria-label="Equipa, volver a la portada">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#0f7c80"/><rect x="10" y="10" width="17" height="4.2" rx="2.1" fill="#fff"/><rect x="10" y="17.9" width="12" height="4.2" rx="2.1" fill="#fff" opacity=".85"/><rect x="10" y="25.8" width="17" height="4.2" rx="2.1" fill="#fff"/><circle cx="30" cy="20" r="3.2" fill="#ffb35c"/></svg>
+        <span>Equipa<small>Consola de préstamos</small></span>
+      </a>
+      <a class="btn btn-accent side-cta" href="#/prestamos">Nuevo préstamo <svg class="icon"><use href="/img/iconos.svg#i-plus"/></svg></a>
+      <span class="side-label">Operación</span>
+      <a class="side-link" href="#/panel" data-nav="panel"><svg class="icon"><use href="/img/iconos.svg#i-gauge"/></svg>Panel</a>
+      <a class="side-link" href="#/almacen" data-nav="almacen"><svg class="icon"><use href="/img/iconos.svg#i-cube"/></svg>Almacén 3D</a>
+      <a class="side-link" href="#/inventario" data-nav="inventario"><svg class="icon"><use href="/img/iconos.svg#i-box"/></svg>Inventario</a>
+      <a class="side-link" href="#/prestamos" data-nav="prestamos"><svg class="icon"><use href="/img/iconos.svg#i-swap"/></svg>Préstamos <span class="count" data-count="vencidos" hidden></span></a>
+      <span class="side-label">Seguimiento</span>
+      <a class="side-link" href="#/historial" data-nav="historial"><svg class="icon"><use href="/img/iconos.svg#i-history"/></svg>Historial</a>
+      <a class="side-link" href="#/sistema" data-nav="sistema"><svg class="icon"><use href="/img/iconos.svg#i-server"/></svg>Sistema</a>
+      <div class="side-foot">
+        <span class="status" data-status><i></i><span data-status-text>Comprobando…</span></span>
+        <span data-status-detail></span>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-icon menu-btn" type="button" data-menu aria-label="Abrir menú" aria-expanded="false"><svg class="icon"><use href="/img/iconos.svg#i-menu"/></svg></button>
+        <div>
+          <div class="crumb" data-crumb>Consola</div>
+          <h1 data-title tabindex="-1">Panel</h1>
+        </div>
+        <span class="spacer"></span>
+        <button class="search-trigger" type="button" data-palette-open aria-label="Buscar equipos y acciones (Ctrl+K)"><svg class="icon"><use href="/img/iconos.svg#i-search"/></svg><span>Buscar equipo o acción</span><kbd>Ctrl K</kbd></button>
+        <button class="btn btn-icon" type="button" data-refresh aria-label="Actualizar datos"><svg class="icon"><use href="/img/iconos.svg#i-refresh"/></svg></button>
+      </header>
+      <main id="contenido" class="view" data-view tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div class="toasts" data-toasts role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">La consola necesita JavaScript. La API sigue disponible en /docs.</p></noscript>
+</body>
+</html>

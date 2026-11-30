@@ -1,0 +1,7 @@
+# Solo para desarrollo de la web: monta app/web en vivo (sin reconstruir la imagen).
+# Uso: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
+# La entrega y las pruebas usan únicamente docker-compose.yml (la web va dentro de la imagen).
+services:
+  app:
+    volumes:
+      - ./app/web:/app/web:ro
