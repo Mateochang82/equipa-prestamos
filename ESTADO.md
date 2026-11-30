@@ -101,7 +101,9 @@ Pedido del usuario: mejorar el tema visual de la portada y de la plataforma hast
 | Comprobación | Comando | Resultado observado |
 |---|---|---|
 | Recorrido web sobre el árbol de trabajo | `node tests/web/recorrido.cjs` (pila aislada, puerto 8098) | 22/22 OK; capturas revisadas a 1440 y 390 px |
-| Verificación desde un clon limpio | ver las filas siguientes | RESULTADO_CLON |
+| **Aceptación desde un clon limpio** | git clone … clon5 + python tests/acceptance.py --keep | **47/47 OK**, commit bdd4071, árbol LIMPIO. tests/resultados/aceptacion_20261130171743.md |
+| **Recorrido web** contra esa misma pila | node tests/web/recorrido.cjs (BASE=http://localhost:8099) | **22/22 OK** a 1440, 1024 y 390 px, sin errores de consola ni CSP. tests/resultados/web_20261130221824.md y docs/web/capturas/ |
+| Documentos | build_docs.py | 5 páginas y 14 diapositivas, con la paleta nueva |
 
 ## Matriz requisito → archivo → prueba → estado
 
