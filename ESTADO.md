@@ -104,6 +104,7 @@ Pedido del usuario: mejorar el tema visual de la portada y de la plataforma hast
 | **Aceptación desde un clon limpio** | git clone … clon5 + python tests/acceptance.py --keep | **47/47 OK**, commit bdd4071, árbol LIMPIO. tests/resultados/aceptacion_20261130171743.md |
 | **Recorrido web** contra esa misma pila | node tests/web/recorrido.cjs (BASE=http://localhost:8099) | **22/22 OK** a 1440, 1024 y 390 px, sin errores de consola ni CSP. tests/resultados/web_20261130221824.md y docs/web/capturas/ |
 | Documentos | build_docs.py | 5 páginas y 14 diapositivas, con la paleta nueva |
+| Ajuste posterior (19:40): en anchos de 641 a 960 px con poco alto, la maqueta de la portada tapaba la píldora «En vivo» y el titular. Ahora su tamaño también depende del alto (`.eq-poster` en `css/app.css`) | Capturas manuales a 800×744, 960×700, 700×600, 844×390, 768×1024 y 390×844; `node tests/web/recorrido.cjs` sobre el árbol de trabajo (puerto 8098) | Sin solapamiento en los seis tamaños; **22/22 OK**, `tests/resultados/web_20261201003858.md`. No se repitió la prueba de aceptación de la API porque el cambio es solo de CSS |
 
 ## Matriz requisito → archivo → prueba → estado
 

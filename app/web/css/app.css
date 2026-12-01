@@ -650,7 +650,8 @@ table.data td b { font-weight: 500; }
   .eq-nav > .eq-button { margin-left: auto; }
   .eq-hero-grid { grid-template-columns: minmax(0, 1fr); }
   .eq-hero { align-content: end; padding: 44vh 0 72px; }
-  .eq-poster { top: 24%; right: 50%; transform: translate(50%, -50%); width: 116vw; }
+  /* La maqueta ocupa la franja libre sobre el texto (44 % del alto): su tamaño también depende del alto, no solo del ancho. */
+  .eq-poster { top: calc(var(--vh) * .22); right: 50%; transform: translate(50%, -50%); width: min(116vw, calc(var(--vh) * .76)); }
   .eq-stage.is-3d .eq-hero::before { content: ""; position: absolute; inset: 36% 0 0 0; z-index: 0; background: linear-gradient(180deg, rgba(10, 16, 28, 0) 0%, rgba(10, 16, 28, .9) 28%, #0a101c 56%); pointer-events: none; }
   .eq-stage.is-3d .eq-journey-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; }
   .eq-stage.is-3d .eq-journey-head p { display: none; }
