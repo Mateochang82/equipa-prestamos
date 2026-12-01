@@ -153,11 +153,11 @@ def main():
     log("\n## 3. Esquema y catálogo SQL")
     tablas = psql("SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables"
                   " WHERE table_schema='public' AND table_type='BASE TABLE'")
-    check("6 tablas", tablas == "categoria,equipo,estudiante,evento_prestamo,prestamo,programa", tablas)
+    check("7 tablas", tablas == "categoria,equipo,estudiante,evento_prestamo,prestamo,programa,usuario", tablas)
     funcs = psql("SELECT string_agg(proname||':'||prokind::text, ',' ORDER BY proname) FROM pg_proc"
                  " WHERE pronamespace='public'::regnamespace")
-    check("2 funciones de negocio + 2 procedimientos (+2 funciones de trigger)",
-          funcs == "fn_dias_atraso:f,fn_equipo_disponible:f,sp_devolver_equipo:p,sp_prestar_equipo:p,"
+    check("3 funciones de negocio + 2 procedimientos (+2 funciones de trigger)",
+          funcs == "fn_autenticar:f,fn_dias_atraso:f,fn_equipo_disponible:f,sp_devolver_equipo:p,sp_prestar_equipo:p,"
                    "trgfn_registrar_apertura:f,trgfn_registrar_devolucion:f", funcs)
     vistas = psql("SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.views"
                   " WHERE table_schema='public'")

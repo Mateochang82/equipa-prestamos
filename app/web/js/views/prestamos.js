@@ -5,6 +5,7 @@ import { store, onChange, refresh, iconoDe } from '../store.js';
 import { esc, icon, $, fechaHora, relativo, iniciales, conBoton, toast, toastError } from '../ui.js';
 import { abrirEquipo, devolver } from './equipo.js';
 import { vacio, cargando } from './panel.js';
+import { sesionActual } from './usuarios.js';
 
 export function render(root, { params }) {
   const sel = { est: null, eq: params.get('equipo') ? +params.get('equipo') : null, dias: null, obs: '', qEst: '', qEq: '' };
@@ -107,7 +108,7 @@ export function render(root, { params }) {
     if (btn) {
       await conBoton(btn, async () => {
         try {
-          const p = await api('/prestamos', { method: 'POST', body: { id_estudiante: sel.est, id_equipo: sel.eq, dias: sel.dias, observacion: sel.obs.trim() || null } });
+          const p = await api('/prestamos', { method: 'POST', body: { id_estudiante: sel.est, id_equipo: sel.eq, dias: sel.dias, observacion: sel.obs.trim() || null, id_usuario: sesionActual()?.id_usuario ?? null } });
           ultimo = p;
           toast('Préstamo registrado', `#${p.id_prestamo} · vence ${fechaHora(p.fecha_limite)}. El trigger registró la apertura.`);
           Object.assign(sel, { eq: null, dias: null, obs: '' });

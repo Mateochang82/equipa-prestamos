@@ -3,6 +3,7 @@ import { store, refresh, onChange, kpis } from './store.js';
 import { $, $$, esc, icon, hora, initTilt, initReveal, transicion, closeLayer } from './ui.js';
 import { abrirEquipo, formularioEquipo } from './views/equipo.js';
 import { iniciarBienvenida } from './bienvenida.js';
+import { pintarSesionLateral } from './views/usuarios.js';
 
 document.documentElement.classList.add('js');
 
@@ -13,12 +14,14 @@ const VISTAS = {
   prestamos: { titulo: 'Préstamos', crumb: 'Operación', cargar: () => import('./views/prestamos.js') },
   historial: { titulo: 'Historial', crumb: 'Seguimiento', cargar: () => import('./views/historial.js') },
   sistema: { titulo: 'Sistema', crumb: 'Seguimiento', cargar: () => import('./views/sistema.js') },
+  usuarios: { titulo: 'Usuarios', crumb: 'Administración', cargar: () => import('./views/usuarios.js') },
 };
 
 const zonaInicio = $('[data-zone="inicio"]');
 const zonaConsola = $('[data-zone="consola"]');
 const zonaBienvenida = $('[data-zone="bienvenida"]');
 const bienvenida = iniciarBienvenida();
+pintarSesionLateral();
 let viewEl = $('[data-view]');
 let limpiarVista = null;
 let portada = null;

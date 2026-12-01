@@ -29,6 +29,7 @@ sql/04_views.sql          vw_catalogo_equipos, vw_prestamos_activos
 sql/05_triggers.sql       trg_prestamo_apertura, trg_prestamo_devolucion
 sql/06_seed.sql           datos ficticios de demostración
 sql/07_roles.sh           rol prestamos_api de la API (mínimo privilegio, no puede borrar la auditoría)
+sql/08_usuarios.sh        usuarios del sistema (ADMIN/PRESTADOR), clave bcrypt con pgcrypto, fn_autenticar y prestamo.id_usuario
 tests/acceptance.py       prueba de aceptación de extremo a extremo (proyecto Compose aislado)
 tests/web/recorrido.cjs   recorrido de la web con Playwright (capturas, CSP, flujo completo por la interfaz)
 docker-compose.dev.yml    solo desarrollo: monta app/web en vivo
@@ -87,6 +88,7 @@ La portada muestra el campus 3D, con los casilleros de la biblioteca en vivo, y 
 | Préstamos | Asistente estudiante → equipo disponible → plazo y lista de activos |
 | Historial | Bitácora de los triggers y atraso a una fecha de corte |
 | Sistema | Salud de la base, los 8 objetos y la prueba de concurrencia en vivo |
+| Usuarios | Iniciar sesión, crear usuarios ADMIN o PRESTADOR, activarlos o desactivarlos y ver cuántos préstamos registró cada uno. Usuarios iniciales y sus claves de prueba: `sql/08_usuarios.sh` |
 
 `Ctrl + K` abre el buscador de equipos y acciones. La web no usa CDN, así que funciona sin internet una vez construida la imagen.
 

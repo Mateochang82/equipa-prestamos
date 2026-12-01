@@ -23,7 +23,7 @@ export class ApiError extends Error {
 }
 
 const CAMPOS = { codigo_inventario: 'Código de inventario', id_categoria: 'Categoría', marca: 'Marca', modelo: 'Modelo',
-  numero_serie: 'Número de serie', id_estudiante: 'Estudiante', id_equipo: 'Equipo', dias: 'Días', estado: 'Estado' };
+  numero_serie: 'Número de serie', id_estudiante: 'Estudiante', id_equipo: 'Equipo', dias: 'Días', estado: 'Estado', nombre_usuario: 'Usuario', nombre_completo: 'Nombre completo', clave: 'Clave', rol: 'Rol' };
 
 function describe(status, detail) {
   if (detail && typeof detail === 'object' && !Array.isArray(detail) && detail.mensaje) return traducir(detail.mensaje);
@@ -44,6 +44,8 @@ function traducir(m) {
   if (/prestamo_id_equipo_fkey/.test(m)) return 'El equipo tiene historial de préstamos: la base protege ese registro y no permite borrarlo.';
   if (/equipo_id_categoria_fkey/.test(m)) return 'La categoría no existe.';
   if (/ux_prestamo_equipo_abierto/.test(m)) return 'Ese equipo ya tiene un préstamo abierto.';
+  if (/usuario_nombre_usuario_key/.test(m)) return 'Ya existe un usuario con ese nombre.';
+  if (/usuario_nombre_usuario_check/.test(m)) return 'El usuario solo admite minúsculas, números, punto o guion (3 a 30).';
   return m;
 }
 

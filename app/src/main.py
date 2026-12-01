@@ -122,6 +122,25 @@ class PrestamoIn(BaseModel):
     id_equipo: BodyId
     dias: Optional[int] = Field(default=None, ge=1, le=366)
     observacion: Optional[str] = Field(default=None, max_length=255)
+    id_usuario: Optional[BodyId] = None  # usuario (prestador) que registra el préstamo
+
+
+class UsuarioIn(BaseModel):
+    nombre_usuario: str = Field(min_length=3, max_length=30, pattern=r"^[a-z0-9._-]+$")
+    nombre_completo: str = Field(min_length=1, max_length=120)
+    rol: Literal["ADMIN", "PRESTADOR"] = "PRESTADOR"
+    clave: str = Field(min_length=6, max_length=72)
+
+
+class UsuarioCambio(BaseModel):
+    nombre_completo: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    rol: Optional[Literal["ADMIN", "PRESTADOR"]] = None
+    activo: Optional[bool] = None
+
+
+class SesionIn(BaseModel):
+    nombre_usuario: str = Field(min_length=1, max_length=30)
+    clave: str = Field(min_length=1, max_length=72)
 
 
 class DevolucionIn(BaseModel):
@@ -244,6 +263,14 @@ def prestar(p: PrestamoIn):
     with tx() as conn:
         res = conn.execute("CALL sp_prestar_equipo(%s, %s, %s, %s, NULL)",
                            (p.id_estudiante, p.id_equipo, p.dias, p.observacion)).fetchone()
+        if p.id_usuario is not None:
+            # Misma transacción: si el usuario no existe o está inactivo, el préstamo se deshace.
+            ok = conn.execute("""
+                UPDATE prestamo SET id_usuario = u.id_usuario FROM usuario u
+                WHERE prestamo.id_prestamo = %s AND u.id_usuario = %s AND u.activo
+                RETURNING prestamo.id_prestamo""", (res["p_id_prestamo"], p.id_usuario)).fetchone()
+            if ok is None:
+                raise HTTPException(status_code=422, detail={"mensaje": "El usuario que presta no existe o está inactivo."})
         return conn.execute("SELECT * FROM prestamo WHERE id_prestamo = %s",
                             (res["p_id_prestamo"],)).fetchone()
 
@@ -315,6 +342,55 @@ def eventos_prestamo(id_prestamo: PrestamoId):
                                 (id_prestamo,)).fetchone(), f"Préstamo {id_prestamo}")
         return conn.execute("SELECT * FROM evento_prestamo WHERE id_prestamo = %s"
                             " ORDER BY fecha_evento, id_evento", (id_prestamo,)).fetchall()
+
+
+# ---------------------------------------------------------------- usuarios del sistema
+UsuarioId = Annotated[int, Path(ge=1, le=INT_MAX)]
+COLS_USUARIO = "u.id_usuario, u.nombre_usuario, u.nombre_completo, u.rol, u.activo, u.creado_en, u.ultimo_acceso"
+
+
+@app.get("/usuarios", tags=["usuarios"])
+def listar_usuarios():
+    """Usuarios con su rol y cuántos préstamos registró cada uno. La clave nunca sale de la base."""
+    with tx() as conn:
+        return conn.execute(f"""
+            SELECT {COLS_USUARIO}, count(p.id_prestamo)::int AS prestamos_registrados
+            FROM usuario u LEFT JOIN prestamo p ON p.id_usuario = u.id_usuario
+            GROUP BY u.id_usuario ORDER BY u.id_usuario""").fetchall()
+
+
+@app.post("/usuarios", status_code=201, tags=["usuarios"])
+def crear_usuario(u: UsuarioIn):
+    """La clave se cifra en PostgreSQL con bcrypt (pgcrypto): se guarda solo el hash."""
+    with tx() as conn:
+        return conn.execute("""
+            INSERT INTO usuario (nombre_usuario, nombre_completo, rol, clave_hash)
+            VALUES (%s, %s, %s, seguridad.crypt(%s, seguridad.gen_salt('bf')))
+            RETURNING id_usuario, nombre_usuario, nombre_completo, rol, activo, creado_en, ultimo_acceso""",
+            (u.nombre_usuario, u.nombre_completo.strip(), u.rol, u.clave)).fetchone()
+
+
+@app.patch("/usuarios/{id_usuario}", tags=["usuarios"])
+def cambiar_usuario(id_usuario: UsuarioId, c: UsuarioCambio):
+    """Cambia nombre, rol o activo. No se borran usuarios: se desactivan, para conservar quién prestó."""
+    with tx() as conn:
+        row = conn.execute("""
+            UPDATE usuario SET nombre_completo = COALESCE(%s, nombre_completo),
+                               rol = COALESCE(%s, rol), activo = COALESCE(%s, activo)
+            WHERE id_usuario = %s
+            RETURNING id_usuario, nombre_usuario, nombre_completo, rol, activo, creado_en, ultimo_acceso""",
+            (c.nombre_completo, c.rol, c.activo, id_usuario)).fetchone()
+        return one_or_404(row, f"Usuario {id_usuario}")
+
+
+@app.post("/sesion", tags=["usuarios"])
+def iniciar_sesion(s: SesionIn):
+    """Comprueba usuario y clave con fn_autenticar (la comparación del hash ocurre en la base)."""
+    with tx() as conn:
+        row = conn.execute("SELECT * FROM fn_autenticar(%s, %s)", (s.nombre_usuario, s.clave)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=401, detail={"mensaje": "Usuario o clave incorrectos, o el usuario está inactivo."})
+    return row
 
 
 # La web se monta al final: las rutas de la API declaradas arriba tienen prioridad.
