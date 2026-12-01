@@ -154,3 +154,7 @@ No se ejecutaron contra la versión publicada la prueba de aceptación completa 
 
 1. Dar acceso al docente (Settings → Collaborators), porque el repositorio es privado.
 2. Que el equipo complete los nombres, mida los tiempos orales, decida si integra la rama y ensaye en el computador del aula.
+
+## Retiro de Railway (1/12/2026)
+
+A pedido del usuario se borró el proyecto `equipa-prestamos` (`railway delete --project dbaa14d0-… --yes`). Railway aceptó la solicitud («Project is deleted») y el enlace público responde 404. El proyecto `canchas-mallorquin-demo` de la misma cuenta no se tocó.

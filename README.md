@@ -155,7 +155,7 @@ La prueba crea un proyecto Compose **aislado** (`prestamos_test`, puerto 8099, v
 
 ## Versión publicada en internet
 
-La misma aplicación está publicada en Railway: **https://app-production-a0618b95.up.railway.app** (la API interactiva está en `/docs`).
+**Retirada el 1/12/2026:** el proyecto `equipa-prestamos` de Railway se borró a pedido del equipo y el enlace https://app-production-a0618b95.up.railway.app ya no responde. Lo que sigue queda como registro de cómo estaba montada.
 
 Es un extra para compartir el proyecto. La entrega y la sustentación siguen siendo con Docker Compose y sin internet.
 
