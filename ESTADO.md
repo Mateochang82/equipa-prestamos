@@ -106,6 +106,22 @@ Pedido del usuario: mejorar el tema visual de la portada y de la plataforma hast
 | Documentos | build_docs.py | 5 páginas y 14 diapositivas, con la paleta nueva |
 | Ajuste posterior (19:40): en anchos de 641 a 960 px con poco alto, la maqueta de la portada tapaba la píldora «En vivo» y el titular. Ahora su tamaño también depende del alto (`.eq-poster` en `css/app.css`) | Capturas manuales a 800×744, 960×700, 700×600, 844×390, 768×1024 y 390×844; `node tests/web/recorrido.cjs` sobre el árbol de trabajo (puerto 8098) | Sin solapamiento en los seis tamaños; **22/22 OK**, `tests/resultados/web_20261201003858.md`. No se repitió la prueba de aceptación de la API porque el cambio es solo de CSS |
 
+## Hito 9. Publicación en Railway (30/11/2026, 20:00–20:20)
+
+Pedido del usuario: montar la página en internet con un enlace fijo. Eligió Railway. Se creó el proyecto `equipa-prestamos` con dos servicios: `db` (imagen propia con los scripts de `sql/`, volumen de datos, sin dirección pública) y `app` (el mismo `app/Dockerfile`). Dirección: https://app-production-a0618b95.up.railway.app
+
+| Comprobación | Comando | Resultado observado |
+|---|---|---|
+| Imagen de la base de datos, en local | `docker build -f deploy/railway/db.Dockerfile .` y un contenedor de prueba | 10 equipos cargados, rol `prestamos_api` creado, zona horaria America/Bogota |
+| Salud de la versión publicada | `GET /health` | 200: PostgreSQL 16.6, 6 tablas, 2 vistas, 10 equipos, 9 eventos |
+| Páginas y recursos | `GET /`, `/docs`, `/vendor/three-0.180.0/three.module.min.js` | 200 en los tres; la CSP llega en la cabecera |
+| Regla en la base de datos | `POST /prestamos` con un equipo ya prestado | 409, SQLSTATE PR409 |
+| Recurso inexistente | `GET /equipos/99999` | 404 |
+| Navegador (Chromium, 1440 y 390 px) | capturas de portada, recorrido, panel y almacén | Escena 3D activa y sin errores de consola |
+| Volumen de datos | `railway volume list` | `db-volume` montado en `/var/lib/postgresql/data` |
+
+No se ejecutaron contra la versión publicada la prueba de aceptación completa ni el recorrido web, porque crean datos de prueba; siguen verificados sobre Docker Compose. Tampoco se probó la persistencia tras un redespliegue en Railway.
+
 ## Matriz requisito → archivo → prueba → estado
 
 | Requisito (guía / prompt) | Archivo | Prueba | Estado |

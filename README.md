@@ -19,6 +19,7 @@ Encima de la API está **Equipa**, la web del producto, que sirve el mismo conte
 docker-compose.yml        app + db, red "backend", volumen "pgdata"; solo app publica puerto
 .env.example              credenciales de demostración configurables
 app/Dockerfile            python:3.12-slim + requirements fijados
+deploy/railway/           imagen de la base de datos para la versión publicada en Railway
 app/src/main.py           API REST (FastAPI + psycopg 3, consultas parametrizadas) + sirve la web con CSP
 app/web/                  web Equipa: index.html, css/, js/ (vistas y escenas 3D), vendor/three-0.180.0
 sql/01_schema.sql         6 tablas en 3FN, PK/FK/UK/CHECK, índice único parcial
@@ -136,6 +137,22 @@ python tests/acceptance.py
 ```
 
 La prueba crea un proyecto Compose **aislado** (`prestamos_test`, puerto 8099, volumen propio), así que no toca los datos de la demo. Construye desde cero y comprueba lo siguiente: salud, catálogo SQL (6 tablas, 2 funciones, 2 procedimientos, 2 vistas, 2 triggers, índice parcial), seed, CRUD por HTTP, préstamo → duplicado 409 → devolución → eventos, que las operaciones fallidas no cambien datos, rollback de un `CALL`, 2 y 10 solicitudes simultáneas y persistencia tras recrear ambos contenedores. Al terminar borra su proyecto (usa `--keep` para conservarlo) y guarda el informe en `tests/resultados/`.
+
+## Versión publicada en internet
+
+La misma aplicación está publicada en Railway: **https://app-production-a0618b95.up.railway.app** (la API interactiva está en `/docs`).
+
+Es un extra para compartir el proyecto. La entrega y la sustentación siguen siendo con Docker Compose y sin internet.
+
+| Servicio | Cómo se construye | Notas |
+|---|---|---|
+| `app` | `app/Dockerfile`, el mismo de Compose | Se conecta a `db` por la red privada de Railway con el rol `prestamos_api` |
+| `db` | `deploy/railway/db.Dockerfile` | PostgreSQL 16.6 con los scripts de `sql/` dentro de la imagen; los datos viven en un volumen. No tiene dirección pública |
+
+- La web publicada no tiene inicio de sesión: cualquiera con el enlace puede registrar o borrar datos de prueba.
+- Las claves de la base de datos son aleatorias y solo están en las variables del proyecto en Railway, no en el repositorio.
+- Para publicar un cambio, desde la raíz del repositorio y con la CLI de Railway enlazada al proyecto: `railway up app --path-as-root -s app` para la web y la API, o `railway up -s db` para la imagen de la base de datos.
+- Los scripts de `sql/` solo se ejecutan cuando el volumen está vacío. Para volver a los datos iniciales hay que borrar el volumen de `db` en Railway y desplegar `db` otra vez.
 
 ## Apagar sin perder datos
 
