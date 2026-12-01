@@ -30,6 +30,7 @@ sql/05_triggers.sql       trg_prestamo_apertura, trg_prestamo_devolucion
 sql/06_seed.sql           datos ficticios de demostración
 sql/07_roles.sh           rol prestamos_api de la API (mínimo privilegio, no puede borrar la auditoría)
 sql/08_usuarios.sh        usuarios del sistema (ADMIN/PRESTADOR), clave bcrypt con pgcrypto, fn_autenticar y prestamo.id_usuario
+sql/09_seguridad.sh       niveles de seguridad: tablas rol y sesion, fn_iniciar_sesion, fn_usuario_de_sesion, fn_cerrar_sesion
 tests/acceptance.py       prueba de aceptación de extremo a extremo (proyecto Compose aislado)
 tests/web/recorrido.cjs   recorrido de la web con Playwright (capturas, CSP, flujo completo por la interfaz)
 docker-compose.dev.yml    solo desarrollo: monta app/web en vivo
@@ -89,6 +90,16 @@ La portada muestra el campus 3D, con los casilleros de la biblioteca en vivo, y 
 | Historial | Bitácora de los triggers y atraso a una fecha de corte |
 | Sistema | Salud de la base, los 8 objetos y la prueba de concurrencia en vivo |
 | Usuarios | Iniciar sesión, crear usuarios ADMIN o PRESTADOR, activarlos o desactivarlos y ver cuántos préstamos registró cada uno. Usuarios iniciales y sus claves de prueba: `sql/08_usuarios.sh` |
+
+### Niveles de seguridad
+
+| Nivel | Rol | Puede |
+|---|---|---|
+| 0 | Sin sesión | Consultar (todas las lecturas GET) |
+| 1 | PRESTADOR | Además, registrar préstamos y devoluciones (cada préstamo guarda `id_usuario`) |
+| 2 | ADMIN | Además, crear, editar y eliminar equipos y administrar usuarios |
+
+Se inicia sesión en **Usuarios** (o `POST /sesion`). La base entrega un token que vence en 8 horas y guarda solo su hash SHA-256 en la tabla `sesion`; cada cambio llama a `fn_usuario_de_sesion(token, nivel)`, que responde 401 (sin sesión) o 403 (nivel insuficiente). Las claves se guardan con bcrypt en `usuario.clave_hash` y la API no puede leer esa columna ni la tabla `sesion`. Usuarios iniciales y claves de prueba: `sql/08_usuarios.sh`.
 
 `Ctrl + K` abre el buscador de equipos y acciones. La web no usa CDN, así que funciona sin internet una vez construida la imagen.
 

@@ -12,7 +12,7 @@ export function pintarSesionLateral() {
   const el = document.querySelector('[data-sesion]');
   if (!el) return;
   const u = sesionActual();
-  el.innerHTML = u ? `${icon('users')} <span><b>${esc(u.nombre_usuario)}</b> · ${esc(u.rol)}</span>` : `${icon('lock')} <span>Sin sesión</span>`;
+  el.innerHTML = u ? `${icon('users')} <span><b>${esc(u.nombre_usuario)}</b> · ${esc(u.rol)} (nivel ${u.nivel})</span>` : `${icon('lock')} <span>Sin sesión · solo consulta</span>`;
 }
 
 export function render(root) {
@@ -24,10 +24,12 @@ export function render(root) {
         <div data-ses></div>
       </section>
       <section class="card panel" aria-labelledby="t-rol">
-        <div class="panel-head"><div><h3 id="t-rol">Roles</h3><p>Guardados en la tabla usuario de la base de datos</p></div></div>
+        <div class="panel-head"><div><h3 id="t-rol">Niveles de seguridad</h3><p>Tablas rol, usuario y sesion; los valida la base con fn_usuario_de_sesion</p></div></div>
         <ul class="hint user-roles">
-          <li><b>ADMIN</b>: administra usuarios e inventario.</li>
-          <li><b>PRESTADOR</b>: registra préstamos y devoluciones. Cada préstamo guarda qué usuario lo registró (prestamo.id_usuario).</li>
+          <li><b>Nivel 0 · sin sesión</b>: solo consultar.</li>
+          <li><b>Nivel 1 · PRESTADOR</b>: además, registrar préstamos y devoluciones. Cada préstamo guarda qué usuario lo registró (prestamo.id_usuario).</li>
+          <li><b>Nivel 2 · ADMIN</b>: además, crear, editar y eliminar equipos y administrar usuarios.</li>
+          <li>La sesión es un token que vence en 8 horas; la base guarda solo su hash SHA-256.</li>
           <li>La clave se guarda solo como hash bcrypt (pgcrypto). La API no puede leer esa columna.</li>
           <li>Los usuarios no se borran: se desactivan, para no perder quién prestó cada equipo.</li>
         </ul>
@@ -43,10 +45,10 @@ export function render(root) {
     const u = sesionActual();
     const box = $('[data-ses]', root);
     if (u) {
-      box.innerHTML = `<p>Sesión iniciada como <b>${esc(u.nombre_completo)}</b> (<span class="code">${esc(u.nombre_usuario)}</span>, ${esc(u.rol)}).</p>
+      box.innerHTML = `<p>Sesión iniciada como <b>${esc(u.nombre_completo)}</b> (<span class="code">${esc(u.nombre_usuario)}</span>, ${esc(u.rol)}, nivel ${u.nivel}).</p>
         <p class="hint">Los préstamos que registres quedan a su nombre.</p>
         <button class="btn" type="button" data-salir>${icon('x')} Cerrar sesión</button>`;
-      $('[data-salir]', box).addEventListener('click', () => { guardarSesion(null); pintarSesion(); toast('Sesión cerrada'); });
+      $('[data-salir]', box).addEventListener('click', async () => { try { await api('/sesion', { method: 'DELETE' }); } catch { /* ya vencida */ } guardarSesion(null); pintarSesion(); cargar(); toast('Sesión cerrada'); });
       return;
     }
     box.innerHTML = `<form class="form" data-login novalidate>
@@ -87,7 +89,13 @@ export function render(root) {
   };
 
   const cargar = async () => {
-    try { usuarios = await api('/usuarios'); pintar(); } catch (e) { toastError(e, 'No se pudieron cargar los usuarios'); }
+    const s = sesionActual();
+    if (!s || s.nivel < 2) {
+      $('[data-count]', root).textContent = '';
+      lista.innerHTML = vacio('lock', 'Solo el administrador ve la lista de usuarios', 'Inicia sesión con un usuario ADMIN (nivel 2) para crear, activar o desactivar usuarios.');
+      return;
+    }
+    try { usuarios = await api('/usuarios'); pintar(); } catch (e) { if (e.status === 401) guardarSesion(null); toastError(e, 'No se pudieron cargar los usuarios'); }
   };
 
   lista.addEventListener('click', (e) => {

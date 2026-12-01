@@ -13,7 +13,7 @@ from datetime import date
 from typing import Annotated, Literal, Optional
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query, Request, Response
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
@@ -71,7 +71,7 @@ async def cabeceras_seguridad(request: Request, call_next):
 
 # SQLSTATE -> HTTP. PRxxx son códigos propios lanzados por procedimientos/triggers.
 SQLSTATE_HTTP = {
-    "PR404": 404, "PR409": 409, "PR422": 422,
+    "PR401": 401, "PR403": 403, "PR404": 404, "PR409": 409, "PR422": 422,
     "23505": 409,  # unique_violation (p. ej. índice de préstamo abierto, código repetido)
     "23503": 422,  # foreign_key_violation al insertar/actualizar (referencia inexistente)
     "23514": 422,  # check_violation
@@ -100,6 +100,21 @@ def one_or_404(row, what: str):
     return row
 
 
+# ---------------------------------------------------------------- niveles de seguridad
+# 0 = sin sesión (solo lecturas) · 1 = PRESTADOR (préstamos y devoluciones) · 2 = ADMIN (equipos y usuarios).
+# La base decide: fn_usuario_de_sesion(token, nivel) responde PR401 o PR403.
+def requiere(nivel: int):
+    def dependencia(authorization: Annotated[Optional[str], Header()] = None):
+        token = authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else ""
+        with tx() as conn:
+            return conn.execute("SELECT * FROM fn_usuario_de_sesion(%s, %s::smallint)", (token, nivel)).fetchone()
+    return dependencia
+
+
+Prestador = Annotated[dict, Depends(requiere(1))]
+Admin = Annotated[dict, Depends(requiere(2))]
+
+
 # ---------------------------------------------------------------- modelos
 INT_MAX = 2147483647  # rango de INTEGER en PostgreSQL: fuera de él -> 422, no 500
 BodyId = Annotated[int, Field(ge=1, le=INT_MAX)]
@@ -122,7 +137,6 @@ class PrestamoIn(BaseModel):
     id_equipo: BodyId
     dias: Optional[int] = Field(default=None, ge=1, le=366)
     observacion: Optional[str] = Field(default=None, max_length=255)
-    id_usuario: Optional[BodyId] = None  # usuario (prestador) que registra el préstamo
 
 
 class UsuarioIn(BaseModel):
@@ -203,7 +217,7 @@ def obtener_equipo(id_equipo: EquipoId):
 
 
 @app.post("/equipos", status_code=201, tags=["equipos"])
-def crear_equipo(eq: EquipoIn):
+def crear_equipo(eq: EquipoIn, _: Admin):
     with tx() as conn:
         new_id = conn.execute("""
             INSERT INTO equipo (codigo_inventario, numero_serie, id_categoria, marca, modelo,
@@ -216,7 +230,7 @@ def crear_equipo(eq: EquipoIn):
 
 
 @app.put("/equipos/{id_equipo}", tags=["equipos"])
-def actualizar_equipo(id_equipo: EquipoId, eq: EquipoIn):
+def actualizar_equipo(id_equipo: EquipoId, eq: EquipoIn, _: Admin):
     """Reemplazo del equipo. Si se omite fecha_adquisicion se conserva la registrada."""
     with tx() as conn:
         row = conn.execute("""
@@ -233,7 +247,7 @@ def actualizar_equipo(id_equipo: EquipoId, eq: EquipoIn):
 
 
 @app.delete("/equipos/{id_equipo}", status_code=204, tags=["equipos"])
-def eliminar_equipo(id_equipo: EquipoId):
+def eliminar_equipo(id_equipo: EquipoId, _: Admin):
     """Solo se borra un equipo sin historial: la FK ON DELETE RESTRICT protege los préstamos."""
     with tx(fk_conflict=True) as conn:
         row = conn.execute("DELETE FROM equipo WHERE id_equipo = %s RETURNING id_equipo",
@@ -258,19 +272,14 @@ def historial_equipo(id_equipo: EquipoId):
 
 # ---------------------------------------------------------------- préstamos
 @app.post("/prestamos", status_code=201, tags=["préstamos"])
-def prestar(p: PrestamoIn):
+def prestar(p: PrestamoIn, quien: Prestador):
     """CALL sp_prestar_equipo dentro de la transacción de la petición."""
     with tx() as conn:
         res = conn.execute("CALL sp_prestar_equipo(%s, %s, %s, %s, NULL)",
                            (p.id_estudiante, p.id_equipo, p.dias, p.observacion)).fetchone()
-        if p.id_usuario is not None:
-            # Misma transacción: si el usuario no existe o está inactivo, el préstamo se deshace.
-            ok = conn.execute("""
-                UPDATE prestamo SET id_usuario = u.id_usuario FROM usuario u
-                WHERE prestamo.id_prestamo = %s AND u.id_usuario = %s AND u.activo
-                RETURNING prestamo.id_prestamo""", (res["p_id_prestamo"], p.id_usuario)).fetchone()
-            if ok is None:
-                raise HTTPException(status_code=422, detail={"mensaje": "El usuario que presta no existe o está inactivo."})
+        # Queda registrado qué usuario (el de la sesión) hizo el préstamo, en la misma transacción.
+        conn.execute("UPDATE prestamo SET id_usuario = %s WHERE id_prestamo = %s",
+                     (quien["id_usuario"], res["p_id_prestamo"]))
         return conn.execute("SELECT * FROM prestamo WHERE id_prestamo = %s",
                             (res["p_id_prestamo"],)).fetchone()
 
@@ -309,7 +318,7 @@ def obtener_prestamo(id_prestamo: PrestamoId, fecha_corte: Optional[date] = Quer
 
 
 @app.post("/prestamos/{id_prestamo}/devolucion", tags=["préstamos"])
-def devolver(id_prestamo: PrestamoId, d: Optional[DevolucionIn] = None):
+def devolver(id_prestamo: PrestamoId, quien: Prestador, d: Optional[DevolucionIn] = None):
     """CALL sp_devolver_equipo; el trigger registra el evento DEVOLUCION una sola vez."""
     obs = d.observacion if d else None
     with tx() as conn:
@@ -350,7 +359,7 @@ COLS_USUARIO = "u.id_usuario, u.nombre_usuario, u.nombre_completo, u.rol, u.acti
 
 
 @app.get("/usuarios", tags=["usuarios"])
-def listar_usuarios():
+def listar_usuarios(_: Admin):
     """Usuarios con su rol y cuántos préstamos registró cada uno. La clave nunca sale de la base."""
     with tx() as conn:
         return conn.execute(f"""
@@ -360,7 +369,7 @@ def listar_usuarios():
 
 
 @app.post("/usuarios", status_code=201, tags=["usuarios"])
-def crear_usuario(u: UsuarioIn):
+def crear_usuario(u: UsuarioIn, _: Admin):
     """La clave se cifra en PostgreSQL con bcrypt (pgcrypto): se guarda solo el hash."""
     with tx() as conn:
         return conn.execute("""
@@ -371,7 +380,7 @@ def crear_usuario(u: UsuarioIn):
 
 
 @app.patch("/usuarios/{id_usuario}", tags=["usuarios"])
-def cambiar_usuario(id_usuario: UsuarioId, c: UsuarioCambio):
+def cambiar_usuario(id_usuario: UsuarioId, c: UsuarioCambio, _: Admin):
     """Cambia nombre, rol o activo. No se borran usuarios: se desactivan, para conservar quién prestó."""
     with tx() as conn:
         row = conn.execute("""
@@ -385,12 +394,23 @@ def cambiar_usuario(id_usuario: UsuarioId, c: UsuarioCambio):
 
 @app.post("/sesion", tags=["usuarios"])
 def iniciar_sesion(s: SesionIn):
-    """Comprueba usuario y clave con fn_autenticar (la comparación del hash ocurre en la base)."""
+    """Comprueba usuario y clave en la base y entrega un token de sesión (8 h). La base guarda solo su hash."""
     with tx() as conn:
-        row = conn.execute("SELECT * FROM fn_autenticar(%s, %s)", (s.nombre_usuario, s.clave)).fetchone()
-    if row is None:
-        raise HTTPException(status_code=401, detail={"mensaje": "Usuario o clave incorrectos, o el usuario está inactivo."})
-    return row
+        return conn.execute("SELECT * FROM fn_iniciar_sesion(%s, %s)", (s.nombre_usuario, s.clave)).fetchone()
+
+
+@app.get("/sesion", tags=["usuarios"])
+def sesion_actual(quien: Annotated[dict, Depends(requiere(0))]):
+    """Quién es el dueño del token enviado en Authorization: Bearer <token>."""
+    return quien
+
+
+@app.delete("/sesion", status_code=204, tags=["usuarios"])
+def cerrar_sesion(authorization: Annotated[Optional[str], Header()] = None):
+    token = authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else ""
+    with tx() as conn:
+        conn.execute("SELECT fn_cerrar_sesion(%s)", (token,))
+    return Response(status_code=204)
 
 
 # La web se monta al final: las rutas de la API declaradas arriba tienen prioridad.

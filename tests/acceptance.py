@@ -59,10 +59,16 @@ def psql(sql):
     return p.stdout.strip()
 
 
-def http(method, path, body=None):
+TOKEN = {"valor": None}  # sesión del usuario admin (niveles de seguridad, sql/09_seguridad.sh)
+
+
+def http(method, path, body=None, token="sesion"):
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(BASE + path, data=data, method=method,
-                                 headers={"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    tok = TOKEN["valor"] if token == "sesion" else token
+    if tok:
+        headers["Authorization"] = f"Bearer {tok}"
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=15) as r:
             raw = r.read().decode()
@@ -131,6 +137,18 @@ def main():
     check("GET /health consulta PostgreSQL", h.get("status") == "ok" and "PostgreSQL" in h.get("version", ""),
           f"{h.get('version')} tablas={h.get('tablas')} vistas={h.get('vistas')}")
 
+    log("\n## 2a. Niveles de seguridad (usuarios, roles y sesiones en la base)")
+    nuevo = {"codigo_inventario": "SEC-1", "id_categoria": 1, "marca": "X", "modelo": "Y"}
+    st, _ = http("POST", "/equipos", nuevo, token=None)
+    check("Sin sesión no se puede escribir (401 PR401)", st == 401, st)
+    st, pr = http("POST", "/sesion", {"nombre_usuario": "prestador1", "clave": "Prestador1!"}, token=None)
+    check("prestador1 inicia sesión con nivel 1", st == 200 and pr.get("nivel") == 1 and len(pr.get("token", "")) == 64, st)
+    st, _ = http("POST", "/equipos", nuevo, token=pr.get("token"))
+    check("PRESTADOR no puede crear equipos (403 PR403)", st == 403, st)
+    st, ad = http("POST", "/sesion", {"nombre_usuario": "admin", "clave": "Admin2026!"}, token=None)
+    check("admin inicia sesión con nivel 2", st == 200 and ad.get("nivel") == 2, st)
+    TOKEN["valor"] = ad.get("token")
+
     log("\n## 2b. Web servida por app (sin CDN)")
 
     def raw(path):
@@ -153,11 +171,12 @@ def main():
     log("\n## 3. Esquema y catálogo SQL")
     tablas = psql("SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables"
                   " WHERE table_schema='public' AND table_type='BASE TABLE'")
-    check("7 tablas", tablas == "categoria,equipo,estudiante,evento_prestamo,prestamo,programa,usuario", tablas)
+    check("9 tablas", tablas == "categoria,equipo,estudiante,evento_prestamo,prestamo,programa,rol,sesion,usuario", tablas)
     funcs = psql("SELECT string_agg(proname||':'||prokind::text, ',' ORDER BY proname) FROM pg_proc"
                  " WHERE pronamespace='public'::regnamespace")
-    check("3 funciones de negocio + 2 procedimientos (+2 funciones de trigger)",
-          funcs == "fn_autenticar:f,fn_dias_atraso:f,fn_equipo_disponible:f,sp_devolver_equipo:p,sp_prestar_equipo:p,"
+    check("6 funciones (negocio y seguridad) + 2 procedimientos (+2 funciones de trigger)",
+          funcs == "fn_autenticar:f,fn_cerrar_sesion:f,fn_dias_atraso:f,fn_equipo_disponible:f,fn_iniciar_sesion:f,"
+                   "fn_usuario_de_sesion:f,sp_devolver_equipo:p,sp_prestar_equipo:p,"
                    "trgfn_registrar_apertura:f,trgfn_registrar_devolucion:f", funcs)
     vistas = psql("SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.views"
                   " WHERE table_schema='public'")

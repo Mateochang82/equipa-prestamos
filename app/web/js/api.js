@@ -54,8 +54,11 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   try {
     let res;
     try {
+      const headers = body !== undefined ? { 'Content-Type': 'application/json' } : {};
+      // Token de sesión (niveles de seguridad): lo valida la base con fn_usuario_de_sesion.
+      try { const s = JSON.parse(sessionStorage.getItem('equipa.usuario')); if (s && s.token) headers.Authorization = `Bearer ${s.token}`; } catch { /* sin sesión */ }
       res = await fetch(path, {
-        method, signal, headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+        method, signal, headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
     } catch (e) {

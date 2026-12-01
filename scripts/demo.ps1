@@ -11,6 +11,7 @@ function Paso($titulo) {
 function Llamar($metodo, $ruta, $cuerpo = $null) {
     Write-Host "> $metodo $ruta" -ForegroundColor Yellow
     $p = @{ Method = $metodo; Uri = "$Base$ruta"; ContentType = "application/json; charset=utf-8" }
+    if ($script:Token) { $p.Headers = @{ Authorization = "Bearer $script:Token" } }
     if ($cuerpo) { $p.Body = [Text.Encoding]::UTF8.GetBytes(($cuerpo | ConvertTo-Json)) }
     try {
         $r = Invoke-WebRequest @p -UseBasicParsing
@@ -29,6 +30,8 @@ function Llamar($metodo, $ruta, $cuerpo = $null) {
 }
 
 $sufijo = Get-Date -Format "HHmmss"
+# Niveles de seguridad: los cambios exigen sesion. La demo entra como admin (usuarios en sql/08_usuarios.sh).
+$script:Token = (Invoke-RestMethod -Method POST -Uri "$Base/sesion" -ContentType "application/json" -Body '{"nombre_usuario":"admin","clave":"Admin2026!"}').token
 
 Paso "1. Salud: la app consulta PostgreSQL por la red interna (host db)"
 (Llamar GET "/health").datos | Format-List status, database, version, tablas, vistas, equipos
