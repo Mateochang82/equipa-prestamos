@@ -10,7 +10,7 @@ Encima de la API está **Equipa**, la web del producto, que sirve el mismo conte
 | Presentación | [docs/presentacion.pptx](docs/presentacion.pptx) |
 | Guion de la sustentación y demo | [docs/guion.md](docs/guion.md) |
 | Web Equipa (portada 3D + consola) | http://localhost:8000 · [docs/WEB.md](docs/WEB.md) · [capturas](docs/web/capturas/) |
-| Diagrama ER / arquitectura | [docs/diagrama_er.png](docs/diagrama_er.png) · [docs/arquitectura.png](docs/arquitectura.png) |
+| Diagrama ER / arquitectura | [docs/diagrama_er_completo.png](docs/diagrama_er_completo.png) (9 tablas, con usuarios y seguridad) · [docs/diagrama_er.png](docs/diagrama_er.png) (6 tablas del informe) · [docs/arquitectura.png](docs/arquitectura.png) |
 | Bitácora de hitos y pruebas | [ESTADO.md](ESTADO.md) · [tests/resultados/](tests/resultados/) |
 
 ## Estructura
