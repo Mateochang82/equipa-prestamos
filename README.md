@@ -75,7 +75,9 @@ La respuesta esperada es `{"status":"ok","database":"prestamos","version":"Postg
 
 ## Usar la web
 
-Abre http://localhost:8000. La portada muestra el campus 3D, con los casilleros de la biblioteca en vivo, y las cifras de la base. Más abajo están el recorrido por los seis pasos (cada uno con la regla de la base que lo sostiene), tres ventanas de la consola con datos en vivo, un laboratorio de concurrencia y las preguntas frecuentes. **Abrir consola** lleva a la operación:
+Abre http://localhost:8000. La bienvenida muestra el video introductorio de la presentación; empieza al pulsar reproducir y permite pausar, avanzar y retroceder. Cuando termina aparece **Entrar a Equipa**, que abre la portada existente. El video está incluido en el proyecto y funciona sin internet. También se puede ir directamente a la portada con http://localhost:8000/#/.
+
+La portada muestra el campus 3D, con los casilleros de la biblioteca en vivo, y las cifras de la base. Más abajo están el recorrido por los seis pasos (cada uno con la regla de la base que lo sostiene), tres ventanas de la consola con datos en vivo, un laboratorio de concurrencia y las preguntas frecuentes. **Abrir consola** lleva a la operación:
 
 | Vista | Qué permite |
 |---|---|

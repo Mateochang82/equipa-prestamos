@@ -54,6 +54,13 @@ async function esperarEscena(page, sel, ms = 15000) {
     const errores = [];
     vigilar(page, errores);
     await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => document.querySelector('[data-welcome-video]').readyState >= 1);
+    const video = await page.locator('[data-welcome-video]').evaluate((v) => ({ paused: v.paused, time: v.currentTime, controls: v.controls, duration: v.duration }));
+    check(`${a.n}px · bienvenida: video con controles, sin reproducción automática`, video.paused && video.time === 0 && video.controls && video.duration > 0);
+    check(`${a.n}px · bienvenida: continuación principal oculta antes del final`, !await page.locator('[data-welcome-enter]').isVisible());
+    check(`${a.n}px · bienvenida: sin desplazamiento horizontal`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.screenshot({ path: path.join(OUT, `${a.n}-00-bienvenida.png`) });
+    await page.click('[data-welcome-skip]');
     await page.waitForFunction(() => /\d/.test(document.querySelector('[data-live="disponibles"]').textContent));
     const esc = await esperarEscena(page, '#escenario');
     check(`${a.n}px · portada: escena 3D del campus`, esc && esc.live, JSON.stringify(esc && { live: esc.live, ms: esc.escena && esc.escena.msPorCuadro, llamadas: esc.escena && esc.escena.llamadas, fijado: esc.escena && esc.escena.pinned }));
@@ -91,7 +98,7 @@ async function esperarEscena(page, sel, ms = 15000) {
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
-    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/#/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
     await page.waitForTimeout(1500);
     const st = await page.evaluate(() => { const n = document.querySelector('#escenario'); const e = n.escena; return { fijado: n.classList.contains('is-pinned'), cuadros: e ? e.cuadros : null, panelesVisibles: document.querySelectorAll('[data-flow]:not([hidden])').length }; });

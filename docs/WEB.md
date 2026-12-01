@@ -2,7 +2,15 @@
 
 Actualizado el 30/11/2026. La web está en el repositorio (`app/web/`) y la sirve el mismo contenedor `app` que publica la API. El cliente sigue hablando solo con `app:8000`, como exige la guía, y no se agregó ningún contenedor.
 
-Abrir: <http://localhost:8000/> (portada) · <http://localhost:8000/#/panel> (consola).
+Abrir: <http://localhost:8000/> (bienvenida con video) · <http://localhost:8000/#/> (portada 3D) · <http://localhost:8000/#/panel> (consola).
+
+## Bienvenida de la presentación
+
+La entrada muestra el video introductorio dentro de una tarjeta de esquinas redondeadas, sobre el fondo grafito y azul de Equipa. El video dura aproximadamente 1 minuto y 35 segundos y comienza solo al pulsar reproducir. Incluye los controles del navegador (pausa, barra de tiempo, volumen y pantalla completa) y botones para retroceder o adelantar 10 segundos.
+
+Al finalizar aparece **Entrar a Equipa**, que lleva a la portada 3D existente; no hay redirección automática. **Volver a ver** permite repetir el video y el enlace discreto **Continuar sin el video** ofrece una salida si hace falta. La portada y los enlaces directos de la consola siguen disponibles; el pie de la portada incluye **Ver presentación** para regresar a la bienvenida. La escena 3D no se inicia mientras se muestra el video.
+
+El MP4 y su imagen de portada están incluidos en `app/web/media/`, por lo que no requieren internet ni un reproductor externo. El archivo original se conservó sin recortar ni recodificar; solo se adelantaron los metadatos del MP4 para facilitar la carga y la búsqueda. La interfaz está en `css/bienvenida.css` y `js/bienvenida.js`.
 
 ## Encargo y referencia
 

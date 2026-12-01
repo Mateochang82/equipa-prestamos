@@ -1,0 +1,86 @@
+/* La antesala del proyecto comparte los materiales y la marca de Equipa. */
+.welcome {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 max(24px, calc((100vw - 1280px) / 2));
+  color: var(--claro);
+  background: radial-gradient(ellipse at 50% 35%, #172747 0, var(--tinta) 65%);
+  font-size: 1rem;
+}
+.welcome::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(var(--raya-osc) 1px, transparent 1px), linear-gradient(90deg, var(--raya-osc) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse at 50% 35%, #0006, transparent 70%);
+}
+.welcome-header, .welcome-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.welcome-header { min-height: 72px; border-bottom: 1px solid var(--raya-osc); }
+.welcome-header .brand-mark { width: 34px; height: 34px; }
+.welcome-header .eq-brand { font-size: 1.5rem; }
+.welcome-university { text-align: right; font-size: .875rem; font-weight: 500; }
+.welcome-university span { display: block; margin-top: 2px; color: var(--claro-2); font-weight: 400; }
+.welcome-main { width: min(100%, 1000px); margin: auto; padding: 24px 0 16px; }
+.welcome-heading { text-align: center; margin-bottom: 20px; }
+.welcome-eyebrow { color: var(--azul-claro); font-size: .875rem; font-weight: 500; margin-bottom: 8px; }
+.welcome-heading h1 { font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -.04em; line-height: 1.05; }
+.welcome-heading > p:last-child { color: var(--claro-2); margin-top: 8px; font-size: 1rem; }
+.welcome-card { overflow: hidden; border-radius: 20px; border: 1px solid var(--raya-osc-2); background: var(--tinta-2); box-shadow: 0 28px 80px -24px #0009, 0 0 0 6px #ffffff03; }
+.welcome-card-top, .welcome-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 20px; font-size: .875rem; }
+.welcome-card-top { border-bottom: 1px solid var(--raya-osc); font-weight: 500; }
+.welcome-duration { color: var(--claro-2); font-variant-numeric: tabular-nums; font-weight: 400; }
+.welcome-screen { position: relative; background: #000; }
+.welcome-screen video { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: contain; background: #000; }
+.welcome-play { position: absolute; inset: 0 0 60px; width: 100%; border: 0; background: linear-gradient(transparent, #0a101c44); display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; color: #fff; cursor: pointer; font-size: .9375rem; font-weight: 600; text-shadow: 0 2px 12px #000; }
+.welcome-play-icon { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--azul); box-shadow: 0 0 0 8px #2f54eb26, 0 8px 32px #0005; transition: transform 200ms var(--salida), background-color 200ms; }
+.welcome-play-icon svg { width: 32px; height: 32px; fill: currentColor; }
+.welcome-play:hover .welcome-play-icon { transform: scale(1.06); background: var(--azul-2); }
+.welcome-play:focus-visible { outline-offset: -4px; }
+.welcome-card-bottom { padding-block: 4px; min-height: 46px; color: var(--claro-2); border-top: 1px solid var(--raya-osc); }
+.welcome-seek { display: flex; gap: 8px; flex-shrink: 0; }
+.welcome-seek button { display: inline-flex; gap: 8px; align-items: center; justify-content: center; border: 1px solid var(--raya-osc-2); border-radius: var(--r-control); color: var(--claro); background: #ffffff05; min-width: 80px; min-height: 36px; padding: 6px 10px; font-size: .875rem; cursor: pointer; }
+.welcome-seek button:hover:enabled { background: #ffffff0d; }
+.welcome-seek button:disabled { opacity: .4; cursor: not-allowed; }
+.welcome-next { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 64px; padding-top: 12px; }
+.welcome-next > p { color: var(--claro-2); font-size: .9375rem; }
+.welcome-next-actions { display: flex; align-items: center; gap: 20px; flex-shrink: 0; }
+.welcome-replay { border: 0; padding: 10px 0; background: none; color: var(--claro-2); cursor: pointer; font-size: .875rem; }
+.welcome-replay:hover { color: var(--claro); }
+.welcome-enter { min-height: 44px; animation: welcome-in 240ms var(--salida) both; }
+.welcome-skip { display: block; width: fit-content; margin: 4px auto 0; padding: 8px; font-size: .875rem; color: var(--claro-2); text-underline-offset: 4px; text-decoration-color: var(--raya-osc-2); }
+.welcome-skip:hover { color: var(--claro); }
+.welcome-footer { min-height: 48px; border-top: 1px solid var(--raya-osc); color: var(--claro-2); font-size: .8125rem; }
+@keyframes welcome-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (min-width: 961px) and (min-height: 700px) {
+  .welcome-main { width: min(100%, 1000px, calc((100svh - 480px) * 2)); }
+}
+@media (max-width: 600px) {
+  .welcome { padding-inline: 16px; }
+  .welcome-header { min-height: 80px; gap: 12px; }
+  .welcome-header .eq-brand { font-size: 1.25rem; }
+  .welcome-university { font-size: .75rem; max-width: 180px; }
+  .welcome-main { padding-block: 36px; }
+  .welcome-heading { margin-bottom: 24px; }
+  .welcome-heading > p:last-child { max-width: 30ch; margin-inline: auto; }
+  .welcome-card { border-radius: 14px; }
+  .welcome-card-top { padding: 12px; font-size: .8125rem; gap: 8px; }
+  .welcome-play { bottom: 40px; gap: 8px; font-size: .8125rem; }
+  .welcome-play-icon { width: 48px; height: 48px; box-shadow: 0 0 0 5px #2f54eb26; }
+  .welcome-play-icon svg { width: 24px; height: 24px; }
+  .welcome-card-bottom { justify-content: center; padding-inline: 12px; }
+  .welcome-card-bottom > p { display: none; }
+  .welcome-seek button { min-height: 44px; min-width: 96px; }
+  .welcome-next { flex-direction: column; justify-content: center; text-align: center; gap: 16px; min-height: 96px; padding-block: 20px 12px; }
+  .welcome-next-actions { flex-wrap: wrap; justify-content: center; }
+  .welcome-footer { justify-content: center; text-align: center; }
+  .welcome-footer > span:last-child { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome *, .welcome *::before { animation: none !important; transition: none !important; }
+}

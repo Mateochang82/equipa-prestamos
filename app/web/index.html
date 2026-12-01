@@ -9,16 +9,70 @@
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/instrument-sans-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/bienvenida.css">
   <link rel="modulepreload" href="/vendor/three-0.180.0/three.module.min.js">
   <link rel="modulepreload" href="/vendor/three-0.180.0/three.core.min.js">
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#contenido-inicio">Saltar al contenido</a>
+  <a class="skip-link" href="#contenido-bienvenida" data-scroll>Saltar al contenido</a>
   <div class="loadbar" data-loadbar aria-hidden="true"></div>
 
+  <!-- ======================================================== BIENVENIDA -->
+  <div class="welcome" data-zone="bienvenida">
+    <header class="welcome-header">
+      <span class="eq-brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#2f54eb"/><rect x="9" y="10.5" width="17" height="4" rx="2" fill="#fff"/><rect x="9" y="18" width="11" height="4" rx="2" fill="#fff"/><rect x="9" y="25.5" width="17" height="4" rx="2" fill="#fff"/><circle cx="29.5" cy="20" r="3" fill="#3ddc97"/></svg>
+        <span>Equipa</span>
+      </span>
+      <p class="welcome-university">Universidad del Norte<span>Bases de Datos · Proyecto final</span></p>
+    </header>
+
+    <main class="welcome-main" id="contenido-bienvenida" tabindex="-1">
+      <div class="welcome-heading">
+        <p class="welcome-eyebrow">Equipos que conectan oportunidades</p>
+        <h1>Así comienza Equipa.</h1>
+        <p>El problema, la idea y el propósito de nuestro proyecto.</p>
+      </div>
+
+      <section class="welcome-card" aria-label="Video de presentación">
+        <div class="welcome-card-top">
+          <span>Presentación del proyecto</span>
+          <span class="welcome-duration" data-welcome-duration>Video introductorio</span>
+        </div>
+        <div class="welcome-screen">
+          <video id="video-presentacion" src="/media/presentacion.mp4" controls playsinline preload="metadata" poster="/media/presentacion-poster.jpg" aria-label="Presentación inicial de Equipa" aria-describedby="welcome-status" data-welcome-video>
+            Tu navegador no puede reproducir este video. <a href="/media/presentacion.mp4">Abre el video aquí</a> o continúa al proyecto.
+          </video>
+          <button class="welcome-play" type="button" data-welcome-play aria-label="Reproducir presentación">
+            <span class="welcome-play-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13l10-6.5z"/></svg></span>
+            <span>Reproducir presentación</span>
+          </button>
+        </div>
+        <div class="welcome-card-bottom">
+          <p>Tu presentación marca el comienzo.</p>
+          <div class="welcome-seek" role="group" aria-label="Avanzar o retroceder el video">
+            <button type="button" data-welcome-seek="-10" aria-label="Retroceder 10 segundos" disabled><svg class="icon" aria-hidden="true"><path d="M3 9a9 9 0 1 1 0 6M3 4v5h5"/></svg><span>−10 s</span></button>
+            <button type="button" data-welcome-seek="10" aria-label="Adelantar 10 segundos" disabled><span>+10 s</span><svg class="icon" aria-hidden="true"><path d="M21 9a9 9 0 1 0 0 6m0-11v5h-5"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <div class="welcome-next">
+        <p id="welcome-status" role="status" data-welcome-status>Cuando estén listos, pulsen reproducir.</p>
+        <div class="welcome-next-actions">
+          <button class="welcome-replay" type="button" data-welcome-replay hidden>Volver a ver</button>
+          <a class="eq-button welcome-enter" href="#/" data-welcome-enter hidden>Entrar a Equipa</a>
+        </div>
+      </div>
+      <a class="welcome-skip" href="#/" data-welcome-skip>Continuar sin el video</a>
+    </main>
+
+    <footer class="welcome-footer"><span>Préstamos de equipos universitarios</span><span>Del primer préstamo a la última devolución.</span></footer>
+  </div>
+
   <!-- ============================================================ PORTADA -->
-  <div class="pres" data-zone="inicio">
+  <div class="pres" data-zone="inicio" hidden>
     <header class="eq-header">
       <div class="eq-wrap eq-nav">
         <a class="eq-brand" href="#/" aria-label="Equipa, inicio">
@@ -35,7 +89,7 @@
       </div>
     </header>
 
-    <main id="contenido-inicio">
+    <main id="contenido-inicio" tabindex="-1">
       <div class="eq-stage" id="escenario">
         <div class="eq-stage-view" aria-hidden="true"><canvas class="eq-stage-canvas"></canvas></div>
 
@@ -43,7 +97,7 @@
           <div class="eq-wrap eq-hero-grid">
             <div class="eq-hero-copy">
               <p class="eq-descriptor" data-live="nota">Conectando con la base de datos…</p>
-              <h1 id="hero-title">Cada equipo, en las manos correctas.</h1>
+              <h1 id="hero-title" tabindex="-1">Cada equipo, en las manos correctas.</h1>
               <p class="eq-lead">Equipa sigue cada portátil, cámara o kit desde el estante hasta su devolución. La base de datos calcula la disponibilidad, bloquea el equipo al prestarlo y lleva su propia bitácora, así que las reglas se cumplen aunque el cambio no venga de la web.</p>
               <div class="eq-actions">
                 <a class="eq-button" href="#/panel">Abrir la consola</a>
@@ -239,7 +293,7 @@
     <footer class="eq-footer">
       <div class="eq-wrap eq-footer-inner">
         <span><b>Equipa</b>. Proyecto final de Bases de Datos (curso 2424), Universidad del Norte, 2026.</span>
-        <span>PostgreSQL 16, FastAPI, Docker Compose y Three.js. Sin servicios externos.</span>
+        <span>PostgreSQL 16, FastAPI, Docker Compose y Three.js. Sin servicios externos. <a href="#/bienvenida">Ver presentación</a></span>
       </div>
     </footer>
   </div>

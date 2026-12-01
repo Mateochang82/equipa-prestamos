@@ -2,6 +2,7 @@
 import { store, refresh, onChange, kpis } from './store.js';
 import { $, $$, esc, icon, hora, initTilt, initReveal, transicion, closeLayer } from './ui.js';
 import { abrirEquipo, formularioEquipo } from './views/equipo.js';
+import { iniciarBienvenida } from './bienvenida.js';
 
 document.documentElement.classList.add('js');
 
@@ -16,6 +17,8 @@ const VISTAS = {
 
 const zonaInicio = $('[data-zone="inicio"]');
 const zonaConsola = $('[data-zone="consola"]');
+const zonaBienvenida = $('[data-zone="bienvenida"]');
+const bienvenida = iniciarBienvenida();
 let viewEl = $('[data-view]');
 let limpiarVista = null;
 let portada = null;
@@ -25,6 +28,7 @@ const cambiar = (fn) => { if (primeraRuta) { primeraRuta = false; fn(); } else t
 
 // ------------------------------------------------------------------ enrutador
 function parseHash() {
+  if (!location.hash) return { vista: 'bienvenida', params: new URLSearchParams() };
   const raw = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
   const [path, qs] = raw.split('?');
   return { vista: path || '', params: new URLSearchParams(qs || '') };
@@ -36,17 +40,33 @@ async function route() {
   if (clave === rutaActual) return;
   rutaActual = clave;
   closeLayer();
+  if (vista === 'bienvenida') { mostrarBienvenida(); return; }
+  bienvenida.suspender();
+  $('.skip-link').href = '#contenido-inicio';
   if (!vista || !VISTAS[vista]) { mostrarInicio(); return; }
   await mostrarConsola(vista, params);
 }
 
+function mostrarBienvenida() {
+  if (limpiarVista) { limpiarVista(); limpiarVista = null; }
+  if (portada) portada.suspender();
+  cambiar(() => { zonaInicio.hidden = true; zonaConsola.hidden = true; zonaBienvenida.hidden = false; });
+  $('.skip-link').href = '#contenido-bienvenida';
+  document.title = 'Bienvenidos · Equipa';
+  bienvenida.mostrar();
+  window.scrollTo(0, 0);
+}
+
 function mostrarInicio() {
   if (limpiarVista) { limpiarVista(); limpiarVista = null; }
-  cambiar(() => { zonaConsola.hidden = true; zonaInicio.hidden = false; });
+  cambiar(() => {
+    zonaBienvenida.hidden = true; zonaConsola.hidden = true; zonaInicio.hidden = false;
+    if (!portada) import('./portada.js').then((m) => { if (!zonaInicio.hidden) portada = m.iniciarPortada(); }).catch((e) => console.error(e));
+    else portada.reanudar();
+    $('#hero-title').focus({ preventScroll: true });
+  });
   document.title = 'Equipa · Préstamos de equipos para campus';
   window.scrollTo(0, 0);
-  if (!portada) import('./portada.js').then((m) => { portada = m.iniciarPortada(); }).catch((e) => console.error(e));
-  else portada.reanudar();
 }
 
 async function mostrarConsola(vista, params) {
@@ -56,7 +76,7 @@ async function mostrarConsola(vista, params) {
   let mod;
   try { mod = await def.cargar(); } catch (e) { console.error(e); return; }
   cambiar(() => {
-    zonaInicio.hidden = true; zonaConsola.hidden = false;
+    zonaBienvenida.hidden = true; zonaInicio.hidden = true; zonaConsola.hidden = false;
     $('[data-title]').textContent = def.titulo;
     $('[data-crumb]').textContent = def.crumb;
     $$('[data-nav]').forEach((a) => (a.dataset.nav === vista ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
@@ -85,6 +105,7 @@ document.addEventListener('click', (e) => {
   if (!target) return;
   e.preventDefault();
   target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  if (a.classList.contains('skip-link')) target.focus({ preventScroll: true });
 });
 
 
@@ -159,6 +180,7 @@ function abrirPaleta() {
 }
 $('[data-palette-open]').addEventListener('click', abrirPaleta);
 document.addEventListener('keydown', (e) => {
+  if (!zonaBienvenida.hidden) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (paleta) paleta.cerrar(); else abrirPaleta(); }
 });
 
