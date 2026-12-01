@@ -3,7 +3,8 @@ import { store, refresh, onChange, kpis } from './store.js';
 import { $, $$, esc, icon, hora, initTilt, initReveal, transicion, closeLayer } from './ui.js';
 import { abrirEquipo, formularioEquipo } from './views/equipo.js';
 import { iniciarBienvenida } from './bienvenida.js';
-import { pintarSesionLateral } from './views/usuarios.js';
+import { pintarSesionLateral, sesionActual, guardarSesion } from './views/usuarios.js';
+import { api } from './api.js';
 
 document.documentElement.classList.add('js');
 
@@ -20,6 +21,8 @@ const VISTAS = {
 const zonaInicio = $('[data-zone="inicio"]');
 const zonaConsola = $('[data-zone="consola"]');
 const zonaBienvenida = $('[data-zone="bienvenida"]');
+const zonaLogin = $('[data-zone="login"]');
+let destinoTrasIngreso = 'panel';
 const bienvenida = iniciarBienvenida();
 pintarSesionLateral();
 let viewEl = $('[data-view]');
@@ -47,13 +50,58 @@ async function route() {
   bienvenida.suspender();
   $('.skip-link').href = '#contenido-inicio';
   if (!vista || !VISTAS[vista]) { mostrarInicio(); return; }
+  // La consola exige sesión: sin token válido se muestra la pantalla de ingreso.
+  if (!sesionActual()) { destinoTrasIngreso = raw(); mostrarIngreso(); return; }
   await mostrarConsola(vista, params);
 }
+
+function raw() { return location.hash.startsWith('#/') ? location.hash.slice(2) : 'panel'; }
+
+function mostrarIngreso() {
+  if (limpiarVista) { limpiarVista(); limpiarVista = null; }
+  if (portada) portada.suspender();
+  cambiar(() => { zonaBienvenida.hidden = true; zonaInicio.hidden = true; zonaConsola.hidden = true; zonaLogin.hidden = false; });
+  document.title = 'Iniciar sesión · Equipa';
+  window.scrollTo(0, 0);
+  $('#in-user').focus({ preventScroll: true });
+}
+
+$('[data-ingreso]').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const btn = $('[data-ingresar]');
+  const d = Object.fromEntries(new FormData(form));
+  const err = $('[data-ingreso-error]');
+  err.textContent = '';
+  if (!d.nombre_usuario.trim() || !d.clave) { err.textContent = 'Escribe usuario y clave.'; return; }
+  btn.disabled = true;
+  try {
+    const u = await api('/sesion', { method: 'POST', body: { nombre_usuario: d.nombre_usuario.trim().toLowerCase(), clave: d.clave } });
+    guardarSesion(u);
+    form.reset();
+    zonaLogin.hidden = true;
+    rutaActual = null;
+    if (location.hash === `#/${destinoTrasIngreso}`) route(); else location.hash = `#/${destinoTrasIngreso}`;
+  } catch (ex) {
+    err.textContent = ex.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('[data-logout]').addEventListener('click', async () => {
+  try { await api('/sesion', { method: 'DELETE' }); } catch { /* ya vencida */ }
+  guardarSesion(null);
+  location.hash = '#/panel';
+});
+
+// Si la sesión guardada venció o fue cerrada en la base, se descarta al cargar.
+if (sesionActual()) api('/sesion').catch((e) => { if (e.status === 401) { guardarSesion(null); rutaActual = null; route(); } });
 
 function mostrarBienvenida() {
   if (limpiarVista) { limpiarVista(); limpiarVista = null; }
   if (portada) portada.suspender();
-  cambiar(() => { zonaInicio.hidden = true; zonaConsola.hidden = true; zonaBienvenida.hidden = false; });
+  cambiar(() => { zonaLogin.hidden = true; zonaInicio.hidden = true; zonaConsola.hidden = true; zonaBienvenida.hidden = false; });
   $('.skip-link').href = '#contenido-bienvenida';
   document.title = 'Bienvenidos · Equipa';
   bienvenida.mostrar();
@@ -63,7 +111,7 @@ function mostrarBienvenida() {
 function mostrarInicio() {
   if (limpiarVista) { limpiarVista(); limpiarVista = null; }
   cambiar(() => {
-    zonaBienvenida.hidden = true; zonaConsola.hidden = true; zonaInicio.hidden = false;
+    zonaLogin.hidden = true; zonaBienvenida.hidden = true; zonaConsola.hidden = true; zonaInicio.hidden = false;
     if (!portada) import('./portada.js').then((m) => { if (!zonaInicio.hidden) portada = m.iniciarPortada(); }).catch((e) => console.error(e));
     else portada.reanudar();
     $('#hero-title').focus({ preventScroll: true });
@@ -79,7 +127,7 @@ async function mostrarConsola(vista, params) {
   let mod;
   try { mod = await def.cargar(); } catch (e) { console.error(e); return; }
   cambiar(() => {
-    zonaBienvenida.hidden = true; zonaInicio.hidden = true; zonaConsola.hidden = false;
+    zonaLogin.hidden = true; zonaBienvenida.hidden = true; zonaInicio.hidden = true; zonaConsola.hidden = false;
     $('[data-title]').textContent = def.titulo;
     $('[data-crumb]').textContent = def.crumb;
     $$('[data-nav]').forEach((a) => (a.dataset.nav === vista ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));

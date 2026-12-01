@@ -724,3 +724,13 @@ table.data td b { font-weight: 500; }
 .user-roles { display: grid; gap: 8px; padding-left: 18px; }
 .user-toolbar { margin-top: 16px; }
 .side-session { display: flex; align-items: center; gap: 8px; font-size: .8125rem; padding: 8px 12px; color: inherit; text-decoration: none; }
+
+/* Ingreso obligatorio a la consola */
+.login-zone { min-height: 100svh; display: grid; place-items: center; padding: 24px; background: var(--fondo, #f4f6f9); }
+.login-card { width: min(100%, 400px); padding: 32px; display: grid; gap: 12px; }
+.login-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.25rem; color: inherit; text-decoration: none; }
+.login-brand .brand-mark { width: 32px; height: 32px; }
+.login-card h1 { font-size: 1.5rem; letter-spacing: -.02em; }
+.login-submit { width: 100%; justify-content: center; min-height: 40px; }
+.login-back { font-size: 13px; color: var(--texto-3); justify-self: center; }
+.side-logout { margin: 0 12px 8px; }

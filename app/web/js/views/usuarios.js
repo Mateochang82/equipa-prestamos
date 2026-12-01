@@ -6,7 +6,7 @@ import { vacio } from './panel.js';
 
 const CLAVE = 'equipa.usuario';
 export const sesionActual = () => { try { return JSON.parse(sessionStorage.getItem(CLAVE)); } catch { return null; } };
-const guardarSesion = (u) => { if (u) sessionStorage.setItem(CLAVE, JSON.stringify(u)); else sessionStorage.removeItem(CLAVE); pintarSesionLateral(); };
+export const guardarSesion = (u) => { if (u) sessionStorage.setItem(CLAVE, JSON.stringify(u)); else sessionStorage.removeItem(CLAVE); pintarSesionLateral(); };
 
 export function pintarSesionLateral() {
   const el = document.querySelector('[data-sesion]');
@@ -48,7 +48,7 @@ export function render(root) {
       box.innerHTML = `<p>Sesión iniciada como <b>${esc(u.nombre_completo)}</b> (<span class="code">${esc(u.nombre_usuario)}</span>, ${esc(u.rol)}, nivel ${u.nivel}).</p>
         <p class="hint">Los préstamos que registres quedan a su nombre.</p>
         <button class="btn" type="button" data-salir>${icon('x')} Cerrar sesión</button>`;
-      $('[data-salir]', box).addEventListener('click', async () => { try { await api('/sesion', { method: 'DELETE' }); } catch { /* ya vencida */ } guardarSesion(null); pintarSesion(); cargar(); toast('Sesión cerrada'); });
+      $('[data-salir]', box).addEventListener('click', async () => { try { await api('/sesion', { method: 'DELETE' }); } catch { /* ya vencida */ } guardarSesion(null); toast('Sesión cerrada'); location.hash = '#/panel'; });
       return;
     }
     box.innerHTML = `<form class="form" data-login novalidate>

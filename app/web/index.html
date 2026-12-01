@@ -299,6 +299,25 @@
   </div>
 
   <!-- ============================================================ CONSOLA -->
+  <!-- ============================================================ INGRESO -->
+  <div class="login-zone" data-zone="login" hidden>
+    <main class="login-card card" aria-labelledby="login-title">
+      <a class="eq-brand login-brand" href="#/" aria-label="Equipa, volver a la portada">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#2f54eb"/><rect x="9" y="10.5" width="17" height="4" rx="2" fill="#fff"/><rect x="9" y="18" width="11" height="4" rx="2" fill="#fff"/><rect x="9" y="25.5" width="17" height="4" rx="2" fill="#fff"/><circle cx="29.5" cy="20" r="3" fill="#3ddc97"/></svg>
+        <span>Equipa</span>
+      </a>
+      <h1 id="login-title" tabindex="-1">Iniciar sesión</h1>
+      <p class="hint">Para entrar a la consola necesitas un usuario. La base de datos comprueba la clave y tu nivel (PRESTADOR o ADMIN).</p>
+      <form class="form" data-ingreso novalidate>
+        <div class="field"><label for="in-user">Usuario</label><input id="in-user" name="nombre_usuario" autocomplete="username" required maxlength="30"></div>
+        <div class="field"><label for="in-pass">Clave</label><input id="in-pass" name="clave" type="password" autocomplete="current-password" required maxlength="72"></div>
+        <p class="hint" data-ingreso-error role="alert"></p>
+        <button class="btn btn-primary login-submit" type="submit" data-ingresar>Entrar</button>
+      </form>
+      <a class="login-back" href="#/">Volver a la portada</a>
+    </main>
+  </div>
+
   <div class="app" data-zone="consola" hidden>
     <aside class="side" aria-label="Consola">
       <a class="side-brand" href="#/" aria-label="Equipa, volver a la portada">
@@ -320,6 +339,7 @@
       </nav>
       <div class="side-foot">
         <a class="side-session" href="#/usuarios" data-sesion></a>
+        <button class="btn btn-sm side-logout" type="button" data-logout>Cerrar sesión</button>
         <span class="side-status" data-status><i></i><span data-status-text>Comprobando…</span></span>
         <span data-status-detail></span>
         <a href="#/">Volver a la portada</a>

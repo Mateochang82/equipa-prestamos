@@ -44,12 +44,16 @@ async function esperarEscena(page, sel, ms = 15000) {
 }
 
 (async () => {
+  // La consola exige sesión: el recorrido entra como admin (usuarios de prueba en sql/08_usuarios.sh).
+  const sesion = await (await fetch(`${BASE}/sesion`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nombre_usuario: 'admin', clave: 'Admin2026!' }) })).json();
+  const conSesion = async (ctx) => { await ctx.addInitScript((v) => sessionStorage.setItem('equipa.usuario', v), JSON.stringify(sesion)); return ctx; };
   const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   say(`# Recorrido web · ${new Date().toISOString()} · ${BASE}`);
 
   // ---------------------------------------------------------------- capturas por ancho
   for (const a of ANCHOS) {
-    const ctx = await browser.newContext({ viewport: a.viewport, isMobile: a.isMobile, hasTouch: a.hasTouch, deviceScaleFactor: a.deviceScaleFactor || 1, locale: 'es-CO', timezoneId: 'America/Bogota' });
+    const ctx = await conSesion(await browser.newContext({ viewport: a.viewport, isMobile: a.isMobile, hasTouch: a.hasTouch, deviceScaleFactor: a.deviceScaleFactor || 1, locale: 'es-CO', timezoneId: 'America/Bogota' }));
     const page = await ctx.newPage();
     const errores = [];
     vigilar(page, errores);
@@ -96,7 +100,7 @@ async function esperarEscena(page, sel, ms = 15000) {
 
   // ---------------------------------------------------------------- movimiento reducido
   {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    const ctx = await conSesion(await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }));
     const page = await ctx.newPage();
     await page.goto(`${BASE}/#/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
@@ -111,7 +115,7 @@ async function esperarEscena(page, sel, ms = 15000) {
 
   // ---------------------------------------------------------------- flujo completo por la interfaz
   {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-CO', timezoneId: 'America/Bogota' });
+    const ctx = await conSesion(await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-CO', timezoneId: 'America/Bogota' }));
     const page = await ctx.newPage();
     const errores = []; vigilar(page, errores);
     const codigo = `WEB-${RUN.slice(8)}`;
@@ -136,7 +140,7 @@ async function esperarEscena(page, sel, ms = 15000) {
     const idp = await page.textContent('.summary .callout b');
     check('UI · prestar (CALL sp_prestar_equipo)', /Préstamo #\d+/.test(idp), idp);
     // duplicado: la API debe rechazarlo aunque la interfaz ya no lo ofrezca
-    const dup = await page.evaluate(async (id) => (await fetch('/prestamos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id_estudiante: 2, id_equipo: +id }) })).status, elegido);
+    const dup = await page.evaluate(async (id) => (await fetch('/prestamos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${JSON.parse(sessionStorage.getItem('equipa.usuario')).token}` }, body: JSON.stringify({ id_estudiante: 2, id_equipo: +id }) })).status, elegido);
     check('UI · préstamo duplicado del mismo equipo → 409', dup === 409, String(dup));
     await page.click(`tr:has-text("${codigo}") [data-devolver]`);
     await page.waitForSelector('.toast >> text=Devolución registrada');
