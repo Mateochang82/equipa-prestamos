@@ -28,8 +28,8 @@ export async function abrirEquipo(id) {
       <div class="toolbar">
         ${st === 'ok' ? `<a class="btn btn-primary" href="#/prestamos?equipo=${eq.id_equipo}">${icon('swap')} Prestar</a>` : ''}
         ${p ? `<button class="btn btn-teal" type="button" data-devolver="${p.id_prestamo}">${icon('return')} Registrar devolución</button>` : ''}
-        <button class="btn" type="button" data-editar>${icon('edit')} Editar</button>
-        <button class="btn btn-danger" type="button" data-borrar>${icon('trash')} Eliminar</button>
+        <button class="btn" type="button" data-editar data-solo-admin>${icon('edit')} Editar</button>
+        <button class="btn btn-danger" type="button" data-borrar data-solo-admin>${icon('trash')} Eliminar</button>
       </div>
       <div><h3 class="panel-title">Historial</h3><div data-hist><div class="skeleton"></div></div></div>`,
   });

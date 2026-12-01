@@ -1,6 +1,6 @@
 // Arranque de Equipa: enrutador por hash, portada con datos en vivo, consola y paleta de comandos.
 import { store, refresh, onChange, kpis } from './store.js';
-import { $, $$, esc, icon, hora, initTilt, initReveal, transicion, closeLayer } from './ui.js';
+import { $, $$, esc, icon, hora, initTilt, initReveal, transicion, closeLayer, toast } from './ui.js';
 import { abrirEquipo, formularioEquipo } from './views/equipo.js';
 import { iniciarBienvenida } from './bienvenida.js';
 import { pintarSesionLateral, sesionActual, guardarSesion } from './views/usuarios.js';
@@ -15,7 +15,7 @@ const VISTAS = {
   prestamos: { titulo: 'Préstamos', crumb: 'Operación', cargar: () => import('./views/prestamos.js') },
   historial: { titulo: 'Historial', crumb: 'Seguimiento', cargar: () => import('./views/historial.js') },
   sistema: { titulo: 'Sistema', crumb: 'Seguimiento', cargar: () => import('./views/sistema.js') },
-  usuarios: { titulo: 'Usuarios', crumb: 'Administración', cargar: () => import('./views/usuarios.js') },
+  usuarios: { titulo: 'Usuarios', crumb: 'Administración', nivel: 2, cargar: () => import('./views/usuarios.js') },
 };
 
 const zonaInicio = $('[data-zone="inicio"]');
@@ -52,6 +52,10 @@ async function route() {
   if (!vista || !VISTAS[vista]) { mostrarInicio(); return; }
   // La consola exige sesión: sin token válido se muestra la pantalla de ingreso.
   if (!sesionActual()) { destinoTrasIngreso = raw(); mostrarIngreso(); return; }
+  if ((VISTAS[vista].nivel || 1) > sesionActual().nivel) {
+    toast('Sin permiso', `Tu rol ${sesionActual().rol} (nivel ${sesionActual().nivel}) no puede abrir ${VISTAS[vista].titulo}.`, 'err');
+    location.replace('#/panel'); return;
+  }
   await mostrarConsola(vista, params);
 }
 
@@ -201,7 +205,7 @@ function abrirPaleta() {
   const input = box.querySelector('input'); const list = box.querySelector('ul');
   const acciones = [
     { t: 'Nuevo préstamo', s: 'Acción', i: 'plus', go: () => irA('#/prestamos') },
-    { t: 'Registrar equipo', s: 'Acción', i: 'box', go: () => formularioEquipo(null) },
+    ...((sesionActual()?.nivel || 0) >= 2 ? [{ t: 'Registrar equipo', s: 'Acción', i: 'box', go: () => formularioEquipo(null) }] : []),
     ...Object.entries(VISTAS).map(([k, v]) => ({ t: `Ir a ${v.titulo}`, s: 'Navegación', i: 'arrow', go: () => irA(`#/${k}`) })),
     { t: 'Ir a la portada', s: 'Navegación', i: 'arrow', go: () => irA('#/') },
   ];

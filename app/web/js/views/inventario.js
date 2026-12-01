@@ -19,7 +19,7 @@ export function render(root, { params }) {
         <button type="button" data-m="tarjetas" aria-pressed="${modo === 'tarjetas'}">${icon('grid')}<span class="sr-only">Tarjetas</span></button>
         <button type="button" data-m="tabla" aria-pressed="${modo === 'tabla'}">${icon('list')}<span class="sr-only">Tabla</span></button>
       </div>
-      <button class="btn btn-primary" type="button" data-nuevo>${icon('plus')} Registrar equipo</button>
+      <button class="btn btn-primary" type="button" data-nuevo data-solo-admin>${icon('plus')} Registrar equipo</button>
     </div>
     <p class="result-count" data-count aria-live="polite"></p>
     <div data-lista></div>`;
@@ -58,7 +58,7 @@ export function render(root, { params }) {
     } else {
       lista.innerHTML = `<div class="card table-wrap"><table class="data"><thead><tr><th>Equipo</th><th class="hide-sm">Categoría</th><th class="hide-sm">Serie</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>
         ${eqs.map((e) => `<tr><td><b>${esc(e.marca)} ${esc(e.modelo)}</b><span class="sub code">${esc(e.codigo_inventario)}</span></td><td class="hide-sm">${esc(e.categoria)}</td><td class="hide-sm">${esc(e.numero_serie || '—')}</td><td>${chipEstado(e)}</td>
-          <td><div class="row-actions"><button class="btn btn-sm" type="button" data-ver="${e.id_equipo}">${icon('eye')}<span class="sr-only">Ver</span></button><button class="btn btn-sm" type="button" data-editar="${e.id_equipo}">${icon('edit')}<span class="sr-only">Editar</span></button><button class="btn btn-sm btn-danger" type="button" data-borrar="${e.id_equipo}">${icon('trash')}<span class="sr-only">Eliminar</span></button></div></td></tr>`).join('')}
+          <td><div class="row-actions"><button class="btn btn-sm" type="button" data-ver="${e.id_equipo}">${icon('eye')}<span class="sr-only">Ver</span></button><button class="btn btn-sm" type="button" data-solo-admin data-editar="${e.id_equipo}">${icon('edit')}<span class="sr-only">Editar</span></button><button class="btn btn-sm btn-danger" type="button" data-solo-admin data-borrar="${e.id_equipo}">${icon('trash')}<span class="sr-only">Eliminar</span></button></div></td></tr>`).join('')}
       </tbody></table></div>`;
     }
   };

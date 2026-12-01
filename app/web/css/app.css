@@ -734,3 +734,6 @@ table.data td b { font-weight: 500; }
 .login-submit { width: 100%; justify-content: center; min-height: 40px; }
 .login-back { font-size: 13px; color: var(--texto-3); justify-self: center; }
 .side-logout { margin: 0 12px 8px; }
+
+/* Accesos por nivel: lo de administración no aparece para niveles menores a 2 (la API también lo rechaza con 403). */
+html:not([data-nivel="2"]) [data-solo-admin] { display: none !important; }

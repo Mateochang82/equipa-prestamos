@@ -9,6 +9,8 @@ export const sesionActual = () => { try { return JSON.parse(sessionStorage.getIt
 export const guardarSesion = (u) => { if (u) sessionStorage.setItem(CLAVE, JSON.stringify(u)); else sessionStorage.removeItem(CLAVE); pintarSesionLateral(); };
 
 export function pintarSesionLateral() {
+  const s = sesionActual();
+  document.documentElement.dataset.nivel = s ? String(s.nivel) : '0';
   const el = document.querySelector('[data-sesion]');
   if (!el) return;
   const u = sesionActual();
